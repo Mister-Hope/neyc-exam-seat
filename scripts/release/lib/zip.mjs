@@ -56,7 +56,7 @@ class Buffer32 {
 }
 
 /**
- * @param {{ name: string; bytes: Uint8Array }[]} files 包内路径（用 / 分隔）+ 文件字节
+ * @param {{ name: string; bytes: Uint8Array }[]} files - 包内路径（用 / 分隔）+ 文件字节
  * @returns {Uint8Array} ZIP 字节
  */
 export function createZip(files) {
