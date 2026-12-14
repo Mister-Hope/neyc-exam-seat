@@ -104,7 +104,9 @@ describe("整包下载（ZIP）", () => {
         title: "期中考试",
       });
       expect(mocks.buildZip).toHaveBeenCalledTimes(1);
+
       const [files] = mocks.buildZip.mock.calls[0]!;
+
       expect(files.map((file) => file.name)).toEqual(["按班级考场安排.xlsx", "高三(1)班.xlsx"]);
       expect(bytes).toBe(zipped);
     });

@@ -69,7 +69,9 @@ describe("交付状态 delivery（task-51 / R-1：结构错误不得可交付）
 
     expect(result.delivery).toBe("blocked");
     expect(result.ok).toBe(false);
+
     const codes = result.diagnostics.map((d) => d.code);
+
     expect(codes).toContain("ENTRY_NUMBERING_MISMATCH");
     expect(codes).not.toContain("SEARCH_FAILED");
     // 导出闸门（结果版 & 诊断数组版）都必须拦
@@ -136,6 +138,7 @@ describe("交付状态 delivery（task-51 / R-1：结构错误不得可交付）
       row: duplicated.entries[0]!.row,
       col: duplicated.entries[0]!.col,
     };
+
     expect(validate(job, duplicated).issues.some((i) => i.code === "ENTRY_DUPLICATE_SEAT")).toBe(
       true,
     );
@@ -143,6 +146,7 @@ describe("交付状态 delivery（task-51 / R-1：结构错误不得可交付）
 
     const unknown = clone();
     unknown.entries[0] = { ...unknown.entries[0]!, studentId: "查无此人", name: "查无此人" };
+
     expect(validate(job, unknown).issues.some((i) => i.code === "ENTRY_UNKNOWN_STUDENT")).toBe(
       true,
     );
@@ -150,6 +154,7 @@ describe("交付状态 delivery（task-51 / R-1：结构错误不得可交付）
 
     const missing = clone();
     missing.entries = missing.entries.slice(1);
+
     expect(validate(job, missing).issues.some((i) => i.code === "ENTRY_MISSING_STUDENT")).toBe(
       true,
     );
@@ -172,10 +177,12 @@ describe("交付状态 delivery（task-51 / R-1：结构错误不得可交付）
   it("④ 多场次：任一套座位的 delivery 是 blocked → 整体 blocked", () => {
     const job = multiSessionJob();
     const result = planAll(job);
+
     expect(result.delivery).toBe("ready");
 
     const tampered = JSON.parse(JSON.stringify(result)) as typeof result;
     if (tampered.seatings[0]) tampered.seatings[0].result.delivery = "blocked";
+
     expect(evaluateDeliveryAll(job, tampered)).toBe("blocked");
   });
 
@@ -207,6 +214,7 @@ describe("大考场几何：不再抛异常、闭式解与旧 DP 逐值一致（
   it("⑤ 闭式解：8 邻域 ⌈rows/2⌉·⌈cols/2⌉、4 邻域 ⌈rows·cols/2⌉，且 30×40 起不再抛 RangeError", () => {
     for (const [rows, cols, king, orthogonal] of sizes) {
       const room: RoomSpec = { id: "R", rows, cols };
+
       expect(maxSameClass(room, "king")).toBe(king);
       expect(maxSameClass(room, "orthogonal")).toBe(orthogonal);
     }
@@ -219,8 +227,10 @@ describe("大考场几何：不再抛异常、闭式解与旧 DP 逐值一致（
     );
     expect(maxSameClass({ id: "R", rows: 7, cols: 5, extraFrontSeats: [2, 4] }, "king")).toBe(12);
     expect(maxSameClass({ id: "R", rows: 5, cols: 7, extraFrontSeats: [2, 4] }, "king")).toBe(12);
+
     // width = 31：以前抛 RangeError；现在退回闭式解（加座只会让值更大，取矩形下界是安全的）
     const wide: RoomSpec = { id: "R", rows: 30, cols: 40, extraFrontSeats: [1, 2] };
+
     expect(maxSameClass(wide, "king")).toBe(300);
     expect(maxSameClass({ id: "R", rows: 40, cols: 40, extraFrontSeats: [1] }, "king")).toBe(400);
   });
@@ -228,6 +238,7 @@ describe("大考场几何：不再抛异常、闭式解与旧 DP 逐值一致（
   it("⑤ 非法尺寸只报 INVALID_ROOM_SIZE（在 compileModel 之前），不抛异常", () => {
     const job = plainJob([{ id: "R1", name: "第一考场", rows: 0, cols: 5 }], 4);
     const pre = precheckJob(job);
+
     expect(pre.diagnostics.some((d) => d.code === "INVALID_ROOM_SIZE")).toBe(true);
     expect(pre.fatal).toBe(true);
     expect(() => plan(job)).not.toThrow();

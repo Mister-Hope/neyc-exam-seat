@@ -80,7 +80,9 @@ async function mountExclude(students: Student[]) {
 /** 直接给隐藏的 file input 塞一个真文件，触发页面上的导入逻辑。 */
 async function uploadAbsent(container: HTMLElement, name: string, bytes: Uint8Array) {
   const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+
   expect(input).not.toBeNull();
+
   const file = new File([toArrayBuffer(bytes)], name, {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
@@ -189,6 +191,7 @@ describe("缺考名单导入", () => {
   it("未匹配行不修改原数组（applyAbsentKeys 不就地改）", () => {
     const students = makeStudents();
     resolveAbsentImport([sheet("缺考", ["准考证号"], [["S2"]])], students);
+
     expect(students.map((student) => student.included)).toEqual([undefined, undefined, undefined]);
   });
 
@@ -206,6 +209,7 @@ describe("缺考名单导入", () => {
     await flush();
     setActivePinia(createPinia());
     const reloaded = useRosterStore();
+
     expect(reloaded.excludedCount).toBe(2);
     expect(reloaded.students.find((student) => student.id === "S1")?.included).toBe(false);
   });
@@ -223,6 +227,7 @@ describe("缺考名单导入", () => {
     expect(container.textContent).toContain("未匹配 1 行");
     expect(container.textContent).toContain("第 4 行");
     expect(container.textContent).toContain("S9");
+
     app.unmount();
   });
 
@@ -236,6 +241,7 @@ describe("缺考名单导入", () => {
 
     expect(roster.excludedCount).toBe(0);
     expect(container.textContent).toContain("缺考名单导入失败");
+
     app.unmount();
   });
 
@@ -246,22 +252,29 @@ describe("缺考名单导入", () => {
       "缺考名单.xlsx",
       workbookBytes([{ name: "缺考", rows: [["准考证号"], ["S1"]] }]),
     );
+
     expect(roster.excludedCount).toBe(1);
 
     const button = [...container.querySelectorAll("button")].find((el) =>
       el.textContent?.includes("全选当前结果"),
     );
+
     expect(button).toBeDefined();
+
     button!.click();
     await flush();
 
     const exclude = [...container.querySelectorAll("button")].find((el) =>
       el.textContent?.includes("批量排除"),
     );
+
     expect(exclude?.textContent).toContain("批量排除（3）");
+
     exclude!.click();
     await flush();
+
     expect(roster.excludedCount).toBe(3);
+
     app.unmount();
   });
 });

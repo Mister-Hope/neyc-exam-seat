@@ -166,6 +166,7 @@ describe("输出目录清理（清单制）", () => {
     try {
       writePlanFiles(PLAN, { outDir: dir, rooms: [ROOM] });
       writeFileSync(nodePath.join(dir, "我的笔记.txt"), "别删我");
+
       expect(existsSync(nodePath.join(dir, "考场安排名单.xlsx"))).toBe(true);
       expect(existsSync(nodePath.join(dir, "考场座位表.xlsx"))).toBe(true);
 
@@ -193,6 +194,7 @@ describe("输出目录清理（清单制）", () => {
     try {
       writeMultiPlanFiles(MULTI, { outDir: dir, rooms: [ROOM], job: JOB });
       writeFileSync(nodePath.join(dir, "我的笔记.txt"), "别删我");
+
       expect(existsSync(nodePath.join(dir, "按班级考场安排.xlsx"))).toBe(true);
       expect(existsSync(nodePath.join(dir, "考场监考表.xlsx"))).toBe(true);
 

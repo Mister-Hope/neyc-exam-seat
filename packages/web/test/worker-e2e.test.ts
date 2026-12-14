@@ -61,18 +61,24 @@ describe("worker 端到端（不经 mock，直接跑 solver.worker）", () => {
     const request = JSON.parse(
       JSON.stringify({ id: 1, job, overrides: reactive({ seed: 7 }), mode: "all" }),
     ) as SolverRequest;
+
     expect(() => structuredClone(request)).not.toThrow();
 
     scope.dispatchEvent(new MessageEvent("message", { data: request }));
 
     const done = received.find((message) => message.type === "done");
+
     expect(done, `收到的消息：${received.map((message) => message.type).join(",")}`).toBeTruthy();
+
     if (done?.type !== "done" || done.mode !== "all") throw new Error("worker 没有返回多场次 done");
     const allResult: PlanAllResult = done.result;
+
     expect(allResult.ok).toBe(true);
     expect(allResult.seatings.length).toBeGreaterThan(0);
     expect(allResult.unmetConstraints).toHaveLength(0);
+
     const a00 = allResult.byStudent.find((schedule) => schedule.studentId === "A00");
+
     expect(a00?.distinctRooms).toBe(1);
   });
 });

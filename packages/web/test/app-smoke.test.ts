@@ -39,8 +39,10 @@ describe("六个步骤页挂载冒烟", () => {
     app.mount(container);
     await nextTick();
     await nextTick();
+
     expect(container.innerHTML.length).toBeGreaterThan(200);
     expect(container.textContent).toContain("考场排布");
+
     app.unmount();
   });
 });

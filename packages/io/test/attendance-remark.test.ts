@@ -134,6 +134,7 @@ describe("studentMainRoomId：语数外所在考场就是主考场", () => {
       "2501",
       corePlus("R18", { slotId: "T6", subject: "biology", roomId: "R20" }),
     );
+
     expect(studentMainRoomId(student)).toBe("R18");
   });
 
@@ -143,6 +144,7 @@ describe("studentMainRoomId：语数外所在考场就是主考场", () => {
       { slotId: "T2", subject: "politics", roomId: "R20" },
       { slotId: "T3", subject: "geography", roomId: "R21" },
     ]);
+
     expect(studentMainRoomId(student)).toBe("R20");
   });
 
@@ -152,6 +154,7 @@ describe("studentMainRoomId：语数外所在考场就是主考场", () => {
       { slotId: "T2", subject: "math", roomId: "R21" },
       { slotId: "T3", subject: "english", roomId: "R20" },
     ]);
+
     expect(studentMainRoomId(student)).toBe("R20");
   });
 });
@@ -168,6 +171,7 @@ describe("seatingAttendance：实际考的科目", () => {
       "2504",
       corePlus("R18", { slotId: "T7", subject: "politics", roomId: "R19" }),
     );
+
     expect(seatingAttendance(student, makeSeating(SIX_SUBJECTS, { S4: 1 }))).toEqual({
       subjects: ["chinese", "math", "english", "physics", "chemistry"],
       isMainRoom: true,
@@ -181,6 +185,7 @@ describe("seatingAttendance：实际考的科目", () => {
       "2505",
       corePlus("R21", { slotId: "T6", subject: "biology", roomId: "R18" }),
     );
+
     expect(seatingAttendance(student, makeSeating(SIX_SUBJECTS, { S5: 1 }))).toEqual({
       subjects: ["biology"],
       isMainRoom: false,
@@ -200,6 +205,7 @@ describe("absentSubjectsInSeating：主考场才算「不考」", () => {
       "2506",
       corePlus("R18", { slotId: "T7", subject: "politics", roomId: "R19" }),
     );
+
     expect(absentSubjectsInSeating(student, makeSeating(SIX_SUBJECTS, { S6: 1 }))).toEqual([
       "biology",
     ]);
@@ -212,6 +218,7 @@ describe("absentSubjectsInSeating：主考场才算「不考」", () => {
       "2507",
       corePlus("R21", { slotId: "T6", subject: "biology", roomId: "R18" }),
     );
+
     expect(absentSubjectsInSeating(student, makeSeating(SIX_SUBJECTS, { S7: 1 }))).toEqual([]);
   });
 
@@ -235,6 +242,7 @@ function expectShortRemark(remark: string): void {
 describe("seatingRemark：文案与防噪音", () => {
   it("主考场全考 → 空字符串", () => {
     const student = schedule("S8", "同学辛", "2508", sixAt("R18"));
+
     expect(seatingRemark(student, makeSeating(SIX_SUBJECTS, { S8: 1 }))).toBe("");
   });
 
@@ -246,7 +254,9 @@ describe("seatingRemark：文案与防噪音", () => {
       corePlus("R18", { slotId: "T7", subject: "politics", roomId: "R19" }),
     );
     const remark = seatingRemark(student, makeSeating(SIX_SUBJECTS, { S9: 1 }));
+
     expect(remark).toBe("不考：生物");
+
     expectShortRemark(remark);
   });
 
@@ -258,6 +268,7 @@ describe("seatingRemark：文案与防噪音", () => {
       { slotId: "T3", subject: "english", roomId: "R18" },
     ]);
     const remark = seatingRemark(student, makeSeating(SIX_SUBJECTS, { S10: 1 }));
+
     expect(remark).toBe("不考：物理、化学、生物");
     expect(remark).not.toContain("语文");
     expect(remark).not.toContain("数学");
@@ -279,7 +290,9 @@ describe("seatingRemark：文案与防噪音", () => {
       },
     );
     const remark = seatingRemark(student, seating);
+
     expect(remark).toBe("只考：生物");
+
     expectShortRemark(remark);
   });
 
@@ -292,7 +305,9 @@ describe("seatingRemark：文案与防噪音", () => {
     ]);
     const seating = makeSeating([...SIX_SUBJECTS, "geography"], { S12: 1 });
     const remark = seatingRemark(student, seating);
+
     expect(remark).toBe("只考：生物、地理");
+
     expectShortRemark(remark);
   });
 
@@ -311,6 +326,7 @@ describe("seatingRemark：文案与防噪音", () => {
         roomName: "第十九考场",
       },
     );
+
     expect(seatingRemark(student, seating)).toBe("");
   });
 
@@ -383,9 +399,12 @@ describe("监考表备注：R18（语数外物化生）真实形态", () => {
     expect(body.filter((row) => row[4] === "不考：生物")).toHaveLength(22);
     expect(body.filter((row) => row[4] === "")).toHaveLength(11);
     expect(body.filter((row) => row[4] === "只考：生物")).toHaveLength(1);
+
     // 借考生那行不许再出现时段 / 「借考」/ 括号
     const borrowed = body.filter((row) => String(row[4]).startsWith("只考"));
+
     expect(borrowed).toHaveLength(1);
+
     expectShortRemark(String(borrowed[0]![4]));
   });
 
@@ -399,9 +418,12 @@ describe("监考表备注：R18（语数外物化生）真实形态", () => {
 
   it("判定可单独断言：物化政 = 主考场缺生物；借考 = 外来只考生物", () => {
     const politicsStudent = plan.byStudent.find((student) => student.studentId === "B00")!;
+
     expect(studentMainRoomId(politicsStudent)).toBe("R18");
     expect(absentSubjectsInSeating(politicsStudent, seating)).toEqual(["biology"]);
+
     const borrowedStudent = plan.byStudent.find((student) => student.studentId === "BRW")!;
+
     expect(studentMainRoomId(borrowedStudent)).toBe("R21");
     expect(absentSubjectsInSeating(borrowedStudent, seating)).toEqual([]);
     expect(seatingRemark(borrowedStudent, seating)).toBe("只考：生物");
@@ -430,6 +452,7 @@ describe("监考表备注：防噪音与回归", () => {
     });
     const [sheet] = buildInvigilatorSheets(makePlan([seating], byStudent), []);
     const body = sheetValues(sheet!).slice(3);
+
     expect(body).toHaveLength(13);
     expect(body.every((row) => row[4] === "")).toBe(true);
   });
@@ -444,6 +467,7 @@ describe("监考表备注：防噪音与回归", () => {
     }
     const seating = makeSeating(SIX_SUBJECTS, seatNoById, { roomId: "R1", roomName: "第一考场" });
     const [sheet] = buildInvigilatorSheets(makePlan([seating], byStudent), []);
+
     expect(
       sheetValues(sheet!)
         .slice(3)
@@ -455,6 +479,7 @@ describe("监考表备注：防噪音与回归", () => {
     const { plan } = r18Plan();
     const [sheet] = buildInvigilatorSheets(plan, []);
     const widths = sheet!.colWidths!;
+
     expect(widths.reduce((sum, width) => sum + width, 0) * 0.185).toBeLessThanOrEqual(27.8 + 1e-9);
     expect(widths.at(-1)!).toBeGreaterThan(6); // 备注列不再是空列的宽度
   });
@@ -501,6 +526,7 @@ describe("主考场必须取「语数外所在考场」，不是座位时段最�
     // 先证明这个 fixture 确实是「R2 时段更多」的反例形态
     const slotsIn = (roomId: string): number =>
       Object.values(student.slots).filter((assignment) => assignment?.roomId === roomId).length;
+
     expect(slotsIn("R1")).toBe(2);
     expect(slotsIn("R2")).toBe(4);
     expect(slotsIn("R2")).toBeGreaterThan(slotsIn("R1"));
@@ -526,6 +552,7 @@ describe("主考场必须取「语数外所在考场」，不是座位时段最�
     // 再断言两张监考表的可见输出（表 1 = R1、表 2 = R2）
     const plan = makePlan([r1, r2], [student]);
     const [mainSheet, singleSheet] = buildInvigilatorSheets(plan, ROOM_SPECS);
+
     expect(mainSheet!.name).toBe("第一考场（语数外物化生）");
     expect(singleSheet!.name).toBe("第二考场（语数外物化生）");
     expect(sheetValues(mainSheet!)[3]![4]).toBe("不考：外语、物理、化学、生物");
@@ -539,6 +566,7 @@ describe("主考场必须取「语数外所在考场」，不是座位时段最�
     );
     const { rows, headers } = buildClassScheduleRows(plan, ROOM_SPECS);
     const values = rowValues(rows[0]!);
+
     expect(String(values[headers.indexOf("主考场")])).toBe("第一考场·某个教室");
     expect(String(values[headers.indexOf("单科考场1")])).toBe(
       "第二考场（外语、物理、化学、生物）·某个教室",
@@ -556,20 +584,24 @@ describe("回归对照：语数外都在同一间（普通形态）", () => {
       { slotId: "T5", subject: "chemistry", roomId: "R2" },
       { slotId: "T6", subject: "biology", roomId: "R2" },
     ]);
+
     expect(studentMainRoomId(student)).toBe("R1");
 
     const main = seatingOf("R1", "NORMAL", SIX_SUBJECTS);
     const single = seatingOf("R2", "NORMAL", ["physics", "chemistry", "biology"]);
+
     expect(seatingRemark(student, main)).toBe("不考：物理、化学、生物");
     expect(seatingRemark(student, single)).toBe("");
 
     const plan = makePlan([main, single], [student]);
     const [mainSheet, singleSheet] = buildInvigilatorSheets(plan, ROOM_SPECS);
+
     expect(sheetValues(mainSheet!)[3]![4]).toBe("不考：物理、化学、生物");
     expect(sheetValues(singleSheet!)[3]![4]).toBe("");
 
     const { rows, headers } = buildClassScheduleRows(plan, ROOM_SPECS);
     const values = rowValues(rows[0]!);
+
     expect(String(values[headers.indexOf("主考场")])).toBe("第一考场·某个教室");
     expect(String(values[headers.indexOf("单科考场1")])).toBe(
       "第二考场（物理、化学、生物）·某个教室",

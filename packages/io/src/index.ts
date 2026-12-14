@@ -637,7 +637,8 @@ export function reportRows(result: PlanResult): (string | number)[][] {
 
 /** 生成完整的考场安排名单.xlsx */
 export function buildPlanWorkbook(result: PlanResult, jobTitle?: string): Uint8Array {
-  void jobTitle;
+  // oxlint-disable-next-line no-unused-expressions -- 参数保留在签名中以兼容既有调用方，当前不参与生成
+  jobTitle;
   return writeWorkbook([
     { name: "考场安排名单", ws: sheetFromRows(planToRows(result), [10, 8, 14, 12, 14]) },
     { name: "按班级", ws: sheetFromRows(classRows(result), [14, 14, 12, 10, 8]) },

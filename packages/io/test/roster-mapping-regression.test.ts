@@ -28,6 +28,7 @@ function makeXlsx(rows: (string | number)[][]): Uint8Array {
 describe("名单导入：选科列必须被认出来（FIELD_PRIORITY 回归）", () => {
   it("suggestMapping：combination 落在选科列、absent 落在缺考列，性别/备注不抢列", () => {
     const { mapping, missing } = suggestMapping(HEADERS);
+
     expect(missing).toEqual([]);
     expect(mapping).toMatchObject({ id: 0, name: 1, className: 2 });
     expect(mapping.combination).toBe(4);
@@ -39,6 +40,7 @@ describe("名单导入：选科列必须被认出来（FIELD_PRIORITY 回归）"
 
   it("readRoster：combination 保留原文、subjects 解析正确、缺考列照常生效", () => {
     const result = readRoster(makeXlsx(AOA));
+
     expect(result.issues).toEqual([]);
     expect(result.mapping).toMatchObject({ combination: 4, absent: 5 });
 

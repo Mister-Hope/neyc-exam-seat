@@ -55,10 +55,13 @@ describe("`relaxSameClass` 数字 = 该考场同班人数上限（task-59）", (
 
     expect(result.ok).toBe(true);
     expect(result.entries).toHaveLength(6);
+
     for (const [key, count] of Object.entries(counts)) {
       if (!key.endsWith("合成班1")) continue;
+
       expect(count).toBeLessThanOrEqual(2);
     }
+
     // 4 个 A 班学生被拆成 2 + 2
     expect(Object.entries(counts).filter(([key]) => key.endsWith("合成班1"))).toHaveLength(2);
     expect(validate(baseJob(2), result).ok).toBe(true);
@@ -99,11 +102,14 @@ describe("`relaxSameClass` 数字 = 该考场同班人数上限（task-59）", (
     for (const [index, entry] of classB.entries()) place(entry, "R2", index + 1);
 
     const report = validate(job, forced);
+
     expect(report.ok).toBe(false);
     expect(
       report.issues.filter((item) => item.severity === "error").map((item) => item.code),
     ).toEqual(["ROOM_SAME_CLASS_LIMIT_EXCEEDED"]);
+
     const issue = report.issues.find((item) => item.code === "ROOM_SAME_CLASS_LIMIT_EXCEEDED")!;
+
     expect(issue.refs).toMatchObject({ roomId: "R1", limit: 2, count: 4, className: "合成班1" });
     expect(evaluateDelivery(job, forced)).toBe("blocked");
   });
@@ -114,9 +120,11 @@ describe("`relaxSameClass` 数字 = 该考场同班人数上限（task-59）", (
 
     expect(result.ok).toBe(true);
     expect(result.entries).toHaveLength(9);
+
     const classARooms = Object.entries(perRoomClass(result)).filter(([key]) =>
       key.endsWith("合成班1"),
     );
+
     expect(classARooms.every(([, count]) => count <= 2)).toBe(true);
     expect(validate(job, result).ok).toBe(true);
     expect(evaluateDelivery(job, result)).not.toBe("blocked");
@@ -127,7 +135,9 @@ describe("`relaxSameClass` 数字 = 该考场同班人数上限（task-59）", (
     const pre = precheckJob(job);
 
     expect(pre.fatal).toBe(true);
+
     const diag = pre.diagnostics.find((item) => item.code === "CLASS_LIMIT_EXCEEDED")!;
+
     expect(diag).toBeDefined();
     // 新增的可操作提示：逐间写出同班上限
     expect(diag.message).toContain("同班上限 2 人");
@@ -137,6 +147,7 @@ describe("`relaxSameClass` 数字 = 该考场同班人数上限（task-59）", (
   it("⑤ 聚合口径回归：预检的每间上限逐间可读，且数字形态真的生效", () => {
     const pre = precheckJob(baseJob(2, [4, 2]));
     const relaxed = pre.diagnostics.filter((item) => item.code === "ROOM_SAME_CLASS_RELAXED");
+
     expect(relaxed).toHaveLength(2);
     expect(relaxed[0]!.message).toContain("同班人数上限 2");
 
@@ -145,9 +156,12 @@ describe("`relaxSameClass` 数字 = 该考场同班人数上限（task-59）", (
     const trueRelaxed = truePre.diagnostics.find(
       (item) => item.code === "ROOM_SAME_CLASS_RELAXED",
     )!;
+
     expect(trueRelaxed.message).toContain("本考场不限同班人数");
     expect(trueRelaxed.message).not.toContain("同班人数上限");
+
     const fresh = plan(baseJob(2));
+
     expect(blocksListExport(fresh.diagnostics)).toBe(false);
   });
 });

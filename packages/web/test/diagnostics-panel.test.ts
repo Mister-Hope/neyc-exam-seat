@@ -33,11 +33,13 @@ describe("诊断面板：只给人话", () => {
     await flush();
 
     const text = container.textContent ?? "";
+
     expect(text).toContain("第1考场 已放宽「同班相邻」");
     expect(text).toContain("提醒");
     expect(text).not.toContain("ROOM_SAME_CLASS_RELAXED");
     expect(text).not.toContain("roomId");
     expect(text).not.toContain("{");
+
     document.body.innerHTML = "";
   });
 
@@ -60,20 +62,27 @@ describe("诊断面板：只给人话", () => {
     await flush();
 
     expect(container.textContent).toContain("错误");
+
     const button = [...container.querySelectorAll("button")].find((item) =>
       item.textContent?.includes("补 1 个大考场"),
     );
+
     expect(button).toBeDefined();
+
     button!.click();
     await flush();
+
     expect(applied.map((item) => item.id)).toEqual(["S1"]);
+
     document.body.innerHTML = "";
   });
 
   it("没有诊断时显示空提示", async () => {
     const container = mount([], undefined);
     await flush();
+
     expect(container.textContent).toContain("没有诊断信息");
+
     document.body.innerHTML = "";
   });
 });

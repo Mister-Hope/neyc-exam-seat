@@ -36,8 +36,10 @@ describe("求解预算按迭代次数计算：同 seed 必须可复现（task-60
     expect(signatures[0]).toBe(signatures[1]);
     expect(signatures[1]).toBe(signatures[2]);
     expect(signatures[0]!.length).toBeGreaterThan(0);
+
     // 迭代数也必须是同一个值（预算只由输入决定）
     const iterations = runs.map((result) => result.stats.iterations);
+
     expect(iterations[0]).toBe(iterations[1]);
     expect(iterations[1]).toBe(iterations[2]);
   });
@@ -46,6 +48,7 @@ describe("求解预算按迭代次数计算：同 seed 必须可复现（task-60
     for (const timeLimitMs of [200, 1000, 3000]) {
       const a = plan(hardJob(timeLimitMs));
       const b = plan(hardJob(timeLimitMs));
+
       expect(seatSignature(a)).toBe(seatSignature(b));
       expect(a.stats.iterations).toBe(b.stats.iterations);
     }

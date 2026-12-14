@@ -165,6 +165,7 @@ describe("seatNumbersInRoom / seatNumberText", () => {
   it("不改学生的 slots", () => {
     const before = JSON.stringify(STUDENT_A.slots);
     seatNumbersInRoom(STUDENT_A, "R1");
+
     expect(JSON.stringify(STUDENT_A.slots)).toBe(before);
   });
 });
@@ -187,6 +188,7 @@ describe("cleanLocationText / roomColumnValue：考场·地点 拼接", () => {
   it("不改输入：清理只是拼接时的一次性映射", () => {
     const location = "高二·5班";
     const room = { location };
+
     expect(roomColumnValue("第一考场", room.location)).toBe("第一考场·高二5班");
     expect(room.location).toBe("高二·5班"); // 原对象没被改写
   });
@@ -199,12 +201,14 @@ describe("cleanLocationText / roomColumnValue：考场·地点 拼接", () => {
 describe("班级表列结构：考场(含地点) / 座位号 两列一组", () => {
   it("表头逐列等于冻死的结构", () => {
     const { headers } = buildClassScheduleRows(PLAN, ROOMS);
+
     expect(headers).toEqual(HEADERS);
   });
 
   it("样例行：考场列合并地点（点已清理），多号 12/15、单号是数字", () => {
     const { rows } = buildClassScheduleRows(PLAN, ROOMS);
     const values = rowValues(rows[0]!);
+
     expect(values).toEqual([
       "2501",
       "同学甲",
@@ -218,6 +222,7 @@ describe("班级表列结构：考场(含地点) / 座位号 两列一组", () =
     expect(values[6]).toBeTypeOf("number");
 
     const single = rowValues(rows[1]!);
+
     expect(single).toEqual(["2502", "同学乙", "STU-B", "第一考场·高一四班", 3, "", ""]);
     expect(single[4]).toBeTypeOf("number");
   });
@@ -232,6 +237,7 @@ describe("班级表列结构：考场(含地点) / 座位号 两列一组", () =
       for (const { index } of rooms) {
         const roomText = String(values[index] ?? "");
         if (roomText === "") continue;
+
         // 至多一个分隔符，且地点里的点已经被清掉
         expect(roomText.split("·")).toHaveLength(2);
         expect(roomText).not.toMatch(/\d+$/); // 不带座位号
@@ -261,6 +267,7 @@ describe("班级表列结构：考场(含地点) / 座位号 两列一组", () =
       { id: "R1", name: "第一考场", rows: 6, cols: 5 },
       { id: "R2", name: "第二考场", rows: 6, cols: 5 },
     ]);
+
     expect(rowValues(rows[0]!)[3]).toBe("第一考场");
     expect(rowValues(rows[0]!)[5]).toBe("第二考场（政治）");
   });
@@ -269,6 +276,7 @@ describe("班级表列结构：考场(含地点) / 座位号 两列一组", () =
     const snapshot = JSON.stringify(PLAN);
     buildClassScheduleRows(PLAN, ROOMS);
     buildClassScheduleSheets(PLAN, ROOMS);
+
     expect(JSON.stringify(PLAN)).toBe(snapshot);
     // 原始 location 还是带点的
     expect(PLAN.byStudent[0]!.rooms[0]!.location).toBe("高一·四班");
@@ -277,11 +285,14 @@ describe("班级表列结构：考场(含地点) / 座位号 两列一组", () =
   it("每班单文件与总表同结构（表头一致）", () => {
     const sheets = buildClassScheduleSheets(PLAN, ROOMS);
     const [overall, classOne] = sheets;
+
     expect(overall!.name).toBe("总表");
     expect(rowValues(overall!.rows[2]!)).toEqual(HEADERS);
     expect(rowValues(classOne!.rows[2]!)).toEqual(HEADERS);
+
     // 单班文件（className 过滤）也一致
     const [single] = buildClassScheduleSheets(PLAN, ROOMS, { className: "2501" });
+
     expect(rowValues(single!.rows[2]!)).toEqual(HEADERS);
     expect(rowValues(single!.rows[3]!)[4]).toBe("12/15");
   });
@@ -289,6 +300,7 @@ describe("班级表列结构：考场(含地点) / 座位号 两列一组", () =
   it("写进 xlsx 后：单号是数字单元格（t=n），多号是字符串单元格", () => {
     const bytes = buildClassScheduleWorkbook(PLAN, ROOMS, { generatedAt: "2026-10-01 09:00" });
     const sheet = XLSX.read(toArrayBuffer(bytes), { type: "array" }).Sheets["总表"]!;
+
     // 第 3 行是表头，第 4 行同学甲（主座位号多号 12/15）、第 5 行同学乙（单号 3）
     expect(sheet.E4!.v).toBe("12/15");
     expect(sheet.E4!.t).toBe("s");
@@ -305,12 +317,15 @@ describe("班级表列结构：考场(含地点) / 座位号 两列一组", () =
     const widths = [...xml.matchAll(/<col min="\d+" max="\d+" width="(?:[\d.]+)"/g)].map((match) =>
       Number(match[0].replace(/.*width="/, "").replace(/".*/, "")),
     );
+
     expect(widths).toHaveLength(HEADERS.length);
     expect(widths.reduce((sum, width) => sum + width, 0) * 0.185).toBeLessThanOrEqual(27.8 + 1e-9);
+
     // 座位号列的内容只有 1–5 个字符（`12` / `12/15`），列宽由表头文案决定（不超过 20 字符宽）
     const seatWidths = HEADERS.map((header, index) => ({ header, width: widths[index]! })).filter(
       ({ header }) => header === "主座位号" || /^座位号\d+$/.test(header),
     );
+
     expect(seatWidths).toHaveLength(2);
     expect(seatWidths.every(({ width }) => width >= 6 && width <= 20)).toBe(true);
   });

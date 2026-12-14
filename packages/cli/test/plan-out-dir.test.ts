@@ -250,9 +250,11 @@ describe("plan --out-dir 导出", () => {
       ]);
 
       expect(code).toBe(EXIT_OK);
+
       const exportedJob = JSON.parse(
         readFileSync(nodePath.join(outDir, "job.json"), "utf8"),
       ) as Job;
+
       expect(exportedJob.rooms.length).toBeGreaterThan(0);
       expect(exportedJob.rooms.length).toBeLessThan(job.rooms.length);
       expect(exportedJob.students).toEqual(job.students);
@@ -260,6 +262,7 @@ describe("plan --out-dir 导出", () => {
       const exportedPlan = JSON.parse(readFileSync(nodePath.join(outDir, "plan.json"), "utf8")) as {
         stats: { emptyRooms: string[] };
       };
+
       expect(exportedPlan.stats.emptyRooms.length).toBeGreaterThan(0);
 
       expect(captured.stderr()).toContain("已剔除空置考场：");
@@ -288,14 +291,17 @@ describe("plan --out-dir 导出", () => {
       ]);
 
       expect(code).toBe(EXIT_OK);
+
       // 正常（ok）路径必须照常导出两份工作簿
       const files = readdirSync(outDir);
+
       expect(files).toContain("按班级考场安排.xlsx");
       expect(files).toContain("考场监考表.xlsx");
 
       const exportedJob = JSON.parse(
         readFileSync(nodePath.join(outDir, "job.json"), "utf8"),
       ) as Job;
+
       expect(exportedJob.rooms.length).toBeGreaterThan(0);
       expect(exportedJob.rooms.length).toBeLessThan(job.rooms.length);
       expect(exportedJob.students).toEqual(job.students);
@@ -303,6 +309,7 @@ describe("plan --out-dir 导出", () => {
       const exportedPlan = JSON.parse(readFileSync(nodePath.join(outDir, "plan.json"), "utf8")) as {
         emptyRooms: string[];
       };
+
       expect(exportedPlan.emptyRooms.length).toBeGreaterThan(0);
 
       expect(captured.stderr()).toContain("已剔除空置考场：");
@@ -321,18 +328,22 @@ describe("plan --out-dir 导出", () => {
       const code = await main(["node", "exam-seat", "plan", "--job", jobPath, "--out-dir", outDir]);
 
       expect(code).toBe(EXIT_OK);
+
       const files = readdirSync(outDir);
+
       expect(files).toContain("按班级考场安排");
       expect(files).toContain("考场监考表");
 
       const classFiles = readdirSync(nodePath.join(outDir, "按班级考场安排"));
       const roomFiles = readdirSync(nodePath.join(outDir, "考场监考表"));
+
       expect(classFiles.length).toBeGreaterThan(0);
       expect(classFiles.every((name) => name.endsWith(".xlsx"))).toBe(true);
       expect(roomFiles.some((name) => /^第.+考场（(?:.+)）\.xlsx$/.test(name))).toBe(true);
 
       // 日志是摘要而不是几十行逐条路径
       const stderr = captured.stderr();
+
       expect(stderr).toMatch(/已导出 \d+ 个文件/);
       expect(stderr).toContain("按班级考场安排.xlsx（总表 + ");
       expect(stderr).toContain("考场监考表.xlsx（");
@@ -360,7 +371,9 @@ describe("plan --out-dir 导出", () => {
       ]);
 
       expect(code).toBe(EXIT_INFEASIBLE); // 结构性 error → 3（不是「已降级」2）
+
       const files = readdirSync(outDir);
+
       expect(files).toContain("plan.json");
       expect(files).toContain("job.json");
       expect(files).not.toContain("按班级考场安排.xlsx");
@@ -384,11 +397,15 @@ describe("plan --out-dir 导出", () => {
       const code = await main(["node", "exam-seat", "plan", "--job", jobPath, "--out-dir", outDir]);
 
       expect(code).toBe(EXIT_INFEASIBLE);
+
       const stdout = captured.stdout();
+
       expect(stdout).toContain("没有任何考场安排");
       expect(stdout).not.toMatch(/排考完成|全部时段已安排|✅/);
+
       // 一套座位都没有 = NO_STUDENTS（结构性 error）→ 不导出工作簿
       const files = readdirSync(outDir);
+
       expect(files).toContain("plan.json");
       expect(files).toContain("job.json");
       expect(files).not.toContain("按班级考场安排.xlsx");
@@ -417,7 +434,9 @@ describe("plan --out-dir 导出", () => {
       ]);
 
       expect(code).toBe(EXIT_INFEASIBLE);
+
       const files = readdirSync(outDir);
+
       expect(files).toContain("plan.json");
       expect(files).toContain("job.json");
       expect(files).not.toContain("考场安排名单.xlsx");
@@ -446,14 +465,18 @@ describe("plan --out-dir 导出", () => {
       ]);
 
       expect(code).toBe(EXIT_DEGRADED); // ok=false（放宽后仍有冲突），但不是结构性 error
+
       const files = readdirSync(outDir);
+
       expect(files).toContain("考场安排名单.xlsx");
       expect(captured.stderr()).not.toContain("结果未通过校验");
+
       const exportedPlan = JSON.parse(readFileSync(nodePath.join(outDir, "plan.json"), "utf8")) as {
         ok: boolean;
         level: string;
         diagnostics: { code: string }[];
       };
+
       expect(exportedPlan.ok).toBe(false);
       expect(exportedPlan.diagnostics.some((d) => d.code === "SEARCH_FAILED")).toBe(true);
       expect(exportedPlan.diagnostics.some((d) => d.code === "ROOM_SUBJECT_CLASH")).toBe(false);
@@ -479,7 +502,9 @@ describe("plan --out-dir 导出", () => {
       ]);
 
       expect(code).toBe(EXIT_DEGRADED);
+
       const files = readdirSync(outDir);
+
       expect(files).toContain("按班级考场安排.xlsx");
       expect(files).toContain("考场监考表.xlsx");
       expect(captured.stderr()).not.toContain("结果未通过校验");
@@ -497,7 +522,9 @@ describe("plan --out-dir 导出", () => {
       // 这个 job 自己声明了 `relax: "minConflicts"`：限定过载（CONSTRAINT_OVERSATURATED）在放宽模式下
       // 被软化成 warning（task-62 / F-1）→ 主动降级并交付，退出码 2；结构性错误才 blocked → 3
       expect(code).toBe(EXIT_DEGRADED);
+
       const stdout = captured.stdout();
+
       expect(stdout).toContain("未满足的限定：");
       expect(stdout).toContain("C5 · 第1考场");
       expect(stdout).toMatch(/涉及 \d+ 人：/);
@@ -535,6 +562,7 @@ describe("plan --out-dir 导出", () => {
         relaxedRooms: string[];
         borrowings: { name: string; subject: string; subjectLabel: string; roomId: string }[];
       };
+
       expect(plan.relaxedRooms).toEqual(["R1"]);
       expect(plan.borrowings).toHaveLength(1);
       expect(plan.borrowings[0]).toMatchObject({
@@ -557,8 +585,11 @@ describe("plan --out-dir 导出", () => {
         "--plan",
         nodePath.join(outDir, "plan.json"),
       ]);
+
       expect(validateCode).toBe(EXIT_OK);
+
       const report = JSON.parse(captured.stdout().slice(beforeValidate)) as { ok: boolean };
+
       expect(report.ok).toBe(true);
     });
   });
@@ -603,6 +634,7 @@ describe("plan --out-dir 导出", () => {
       writeFileSync(failJobPath, JSON.stringify(tightSingleJob()));
 
       const first = captureOutput();
+
       await expect(
         main(["node", "exam-seat", "plan", "--job", okJobPath, "--out-dir", outDir]),
       ).resolves.toBe(EXIT_OK);
@@ -616,6 +648,7 @@ describe("plan --out-dir 导出", () => {
         exportedWorkbooks: boolean;
         artifacts: string[];
       };
+
       expect(firstRun.tool).toMatch(/^exam-seat \d/);
       expect(firstRun.exportedWorkbooks).toBe(true);
       expect(firstRun.artifacts).toContain("run.json");
@@ -633,6 +666,7 @@ describe("plan --out-dir 导出", () => {
         "--out-dir",
         outDir,
       ]);
+
       expect(code).toBe(EXIT_INFEASIBLE);
       expect(existsSync(nodePath.join(outDir, "考场安排名单.xlsx"))).toBe(false);
       expect(existsSync(nodePath.join(outDir, "考场座位表.xlsx"))).toBe(false);
@@ -647,6 +681,7 @@ describe("plan --out-dir 导出", () => {
         exportedWorkbooks: boolean;
         artifacts: string[];
       };
+
       expect(secondRun.delivery).toBe("blocked");
       expect(secondRun.exportedWorkbooks).toBe(false);
     });

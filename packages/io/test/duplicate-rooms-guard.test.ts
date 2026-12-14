@@ -101,8 +101,11 @@ describe("重复考场 id 检测", () => {
 
   it("列出重复 id 与它出现的下标（1 基给老师看）", () => {
     const rooms = [ROOM, { ...ROOM, id: "R2" }, { ...ROOM, name: "第2考场" }];
+
     expect(findDuplicateRoomIds(rooms)).toEqual([{ id: "R1", indices: [0, 2] }]);
+
     const message = describeDuplicateRoomIds(rooms);
+
     expect(message).toContain("考场 id 重复");
     expect(message).toContain("R1（第 1、3 个考场）");
   });
@@ -147,6 +150,7 @@ describe("写文件入口自保", () => {
     const dir = mkdtempSync(nodePath.join(tmpdir(), "exam-seat-uniq-"));
     try {
       const written = writePlanFiles(PLAN, { outDir: dir, rooms: [ROOM] });
+
       expect(written.files.some((file) => file.endsWith("考场安排名单.xlsx"))).toBe(true);
       expect(written.files.some((file) => file.endsWith("考场座位表.xlsx"))).toBe(true);
       expect(written.files.some((file) => file.endsWith("plan.json"))).toBe(true);

@@ -32,10 +32,12 @@ describe("缺考名单：重名歧义不得静默排除", () => {
       },
       {},
     );
+
     expect(issues).toEqual([]);
     expect(keys).toEqual([{ row: 2, name: "学生同名", className: "合成1班" }]);
 
     const applied = applyAbsentKeys(STUDENTS, keys);
+
     expect(applied.matched).toEqual([]);
     expect(applied.unmatched).toEqual([]);
     expect(applied.ambiguous).toEqual([
@@ -53,6 +55,7 @@ describe("缺考名单：重名歧义不得静默排除", () => {
 
   it("补上学号后精确排除那一个", () => {
     const applied = applyAbsentKeys(STUDENTS, [{ row: 2, id: "SYN002" }]);
+
     expect(applied.matched).toEqual(["SYN002"]);
     expect(applied.ambiguous).toEqual([]);
     expect(applied.students.map((s) => s.included === false)).toEqual([false, true, false]);
@@ -60,6 +63,7 @@ describe("缺考名单：重名歧义不得静默排除", () => {
 
   it("唯一匹配仍照旧自动排除（防回归）", () => {
     const applied = applyAbsentKeys(STUDENTS, [{ row: 2, name: "学生独特", className: "合成1班" }]);
+
     expect(applied.matched).toEqual(["SYN003"]);
     expect(applied.ambiguous).toEqual([]);
     expect(applied.issues).toEqual([]);
@@ -72,6 +76,7 @@ describe("缺考名单：重名歧义不得静默排除", () => {
       { id: "００１", name: "学生乙", className: "合成2班" },
     ];
     const applied = applyAbsentKeys(collision, [{ row: 2, id: "001" }]);
+
     expect(applied.matched).toEqual([]);
     expect(applied.ambiguous).toEqual([{ row: 2, candidates: ["001", "００１"] }]);
     expect(applied.students.some((s) => s.included === false)).toBe(false);
@@ -80,6 +85,7 @@ describe("缺考名单：重名歧义不得静默排除", () => {
 
   it("没匹配上仍报原来的 warning（防回归）", () => {
     const applied = applyAbsentKeys(STUDENTS, [{ row: 2, name: "查无此人", className: "合成9班" }]);
+
     expect(applied.matched).toEqual([]);
     expect(applied.ambiguous).toEqual([]);
     expect(applied.unmatched).toEqual([{ row: 2, name: "查无此人", className: "合成9班" }]);
@@ -109,6 +115,7 @@ describe("缺考名单：重名歧义不得静默排除", () => {
       );
 
       const result = readRosterFile(mainPath, { absentFile: absentPath });
+
       expect(result.absent!.matched).toEqual([]);
       expect(result.absent!.unmatched).toEqual([]);
       expect(result.absent!.ambiguous).toEqual([
@@ -129,6 +136,7 @@ describe("缺考名单：重名歧义不得静默排除", () => {
       ]),
     )[0]!;
     const { keys } = readAbsentKeys(sheet, {});
+
     expect(applyAbsentKeys(STUDENTS, keys).ambiguous).toHaveLength(1);
   });
 });

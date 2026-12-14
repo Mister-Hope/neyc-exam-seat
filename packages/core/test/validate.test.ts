@@ -51,8 +51,11 @@ describe("独立校验器", () => {
   it("求解器自己的结果一定通过校验", () => {
     const j = job();
     const result = plan(j);
+
     expect(result.ok).toBe(true);
+
     const report = validate(j, result);
+
     expect(report.issues.filter((i) => i.severity === "error")).toEqual([]);
     expect(report.ok).toBe(true);
   });
@@ -66,11 +69,14 @@ describe("独立校验器", () => {
     const sameClass = result.entries.find(
       (e) => e.className === a.className && e.studentId !== a.studentId,
     );
+
     expect(occupant).toBeDefined();
     expect(sameClass).toBeDefined();
+
     swapSeats(occupant!, sameClass!);
 
     const report = validate(j, result);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.code === "ADJACENCY_CONFLICT")).toBe(true);
   });
@@ -87,6 +93,7 @@ describe("独立校验器", () => {
     b.col = a.col;
     b.physicalCol = a.physicalCol;
     const report = validate(j, result);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.code === "ENTRY_DUPLICATE_SEAT")).toBe(true);
   });
@@ -96,6 +103,7 @@ describe("独立校验器", () => {
     const result = clone(plan(j));
     result.entries.pop();
     const report = validate(j, result);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.code === "ENTRY_MISSING_STUDENT")).toBe(true);
   });
@@ -106,6 +114,7 @@ describe("独立校验器", () => {
     const e = result.entries[0]!;
     e.row = e.row === 1 ? 2 : 1;
     const report = validate(j, result);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.code === "ENTRY_NUMBERING_MISMATCH")).toBe(true);
   });
@@ -125,6 +134,7 @@ describe("独立校验器", () => {
     ];
     const result = clone(plan(j));
     const target = result.entries.find((e) => e.studentId === "S1-1")!;
+
     expect(target.row).toBe(6);
     expect(target.col).toBe(5);
 
@@ -135,6 +145,7 @@ describe("独立校验器", () => {
     swapSeats(target, other);
 
     const report = validate(j, result);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.code === "CONSTRAINT_UNMET")).toBe(true);
   });
@@ -147,6 +158,7 @@ describe("独立校验器", () => {
     // 手动把被排除的学生顶替掉某个正常学生
     result.entries[0]!.studentId = excluded.id;
     const report = validate(j, result);
+
     expect(report.ok).toBe(false);
   });
 });

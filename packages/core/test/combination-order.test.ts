@@ -42,6 +42,7 @@ describe("组合名排序：稳定、可复现、不依赖 ICU", () => {
 
   it("真实 job 的五个组合：物化生 排在 物化政 之前（默认 locale 的排序会反过来）", () => {
     const real = ["物化生", "史地政", "物化政", "物化地", "史生政"];
+
     expect([...real].sort(compareCombinationNames)).toEqual([
       "史地政",
       "史生政",
@@ -57,12 +58,14 @@ describe("组合名排序：稳定、可复现、不依赖 ICU", () => {
   it("是全序：自反、反对称、与 normalizeCombination 的规范化结果一致", () => {
     for (const a of COMBINATIONS) {
       expect(compareCombinationNames(a, a)).toBe(0);
+
       for (const b of COMBINATIONS) {
         expect(
           Math.sign(compareCombinationNames(a, b)) + Math.sign(compareCombinationNames(b, a)),
         ).toBe(0);
       }
     }
+
     expect(normalizeCombination("物理化学政治")).toBe("物化政");
     expect(compareCombinationNames("物化政", normalizeCombination("物化政"))).toBe(0);
   });

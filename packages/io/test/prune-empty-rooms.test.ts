@@ -79,6 +79,7 @@ function withTempDir<T>(run: (dir: string) => T): T {
 describe("从结果推导用到的考场", () => {
   it("单场从 entries 推导，去重且保留首次出现顺序", () => {
     const used = usedRoomIds(SINGLE_RESULT);
+
     expect(used).toEqual([...new Set(SINGLE_RESULT.entries.map((e) => e.roomId))]);
     expect(used.length).toBeGreaterThan(0);
     expect(used.length).toBeLessThan(SINGLE_JOB.rooms.length);
@@ -86,6 +87,7 @@ describe("从结果推导用到的考场", () => {
 
   it("多场次从 seatings 推导，空置考场不在其中", () => {
     const used = usedRoomIds(MULTI_RESULT);
+
     expect(used).toEqual([...new Set(MULTI_RESULT.seatings.map((s) => s.roomId))]);
     expect(used.length).toBeGreaterThan(0);
     expect(used.length).toBeLessThan(MULTI_JOB.rooms.length);
@@ -97,6 +99,7 @@ describe("剔除空置考场", () => {
   it("剔除没用到的考场，removed 按原 rooms 顺序", () => {
     const job = { meta: { title: "一模" }, rooms: [room(3), room(1), room(2)] };
     const { job: pruned, removed } = pruneEmptyRooms(job, ["R1"]);
+
     expect(pruned.meta).toEqual({ title: "一模" });
     expect(pruned.rooms.map((r) => r.id)).toEqual(["R1"]);
     expect(removed.map((r) => r.id)).toEqual(["R3", "R2"]);
@@ -107,6 +110,7 @@ describe("剔除空置考场", () => {
     const job = { rooms: [room(1), room(2)] };
     const snapshot = JSON.stringify(job);
     const { job: pruned, removed } = pruneEmptyRooms(job, ["R1"]);
+
     expect(JSON.stringify(job)).toBe(snapshot);
     expect(pruned).not.toBe(job);
     expect(pruned.rooms).not.toBe(job.rooms);
@@ -116,6 +120,7 @@ describe("剔除空置考场", () => {
   it("没有 rooms 字段时也不炸，返回空 removed", () => {
     const job: { students: string[]; rooms?: RoomSpec[] } = { students: [] };
     const { job: pruned, removed } = pruneEmptyRooms(job, ["R1"]);
+
     expect(pruned.students).toEqual([]);
     expect(removed).toEqual([]);
   });
@@ -133,8 +138,10 @@ describe("单场导出剔除空置考场", () => {
       });
 
       expect(readdirSync(dir)).toContain("job.json");
+
       const exportedJob = JSON.parse(readFileSync(nodePath.join(dir, "job.json"), "utf8")) as Job;
       const keptIds = new Set(usedRoomIds(SINGLE_RESULT));
+
       expect(exportedJob.rooms.map((r) => r.id)).toEqual(
         SINGLE_JOB.rooms.filter((r) => keptIds.has(r.id)).map((r) => r.id),
       );
@@ -150,6 +157,7 @@ describe("单场导出剔除空置考场", () => {
       const exportedPlan = JSON.parse(readFileSync(nodePath.join(dir, "plan.json"), "utf8")) as {
         stats: { emptyRooms: string[] };
       };
+
       expect(exportedPlan.stats.emptyRooms).toEqual(SINGLE_RESULT.stats.emptyRooms);
       expect(exportedPlan.stats.emptyRooms.length).toBeGreaterThan(0);
     });
@@ -158,6 +166,7 @@ describe("单场导出剔除空置考场", () => {
   it("不传 job 时不写 job.json，removedRooms 为空", () => {
     withTempDir((dir) => {
       const written = writePlanFiles(SINGLE_RESULT, { outDir: dir, writeJson: true });
+
       expect(readdirSync(dir)).not.toContain("job.json");
       expect(written.removedRooms).toEqual([]);
     });
@@ -176,6 +185,7 @@ describe("单场导出剔除空置考场", () => {
         job: SINGLE_JOB,
       });
       const exportedJob = JSON.parse(readFileSync(nodePath.join(dir, "job.json"), "utf8")) as Job;
+
       expect(exportedJob.rooms).toHaveLength(SINGLE_JOB.rooms.length);
       expect(written.removedRooms).toEqual([]);
     });
@@ -191,6 +201,7 @@ describe("单场导出剔除空置考场", () => {
         writeWorkbooks: false,
       });
       const files = readdirSync(dir);
+
       expect(files).toContain("plan.json");
       expect(files).toContain("job.json");
       expect(files).not.toContain("考场安排名单.xlsx");
@@ -211,6 +222,7 @@ describe("多场次导出剔除空置考场", () => {
       });
 
       const files = readdirSync(dir);
+
       expect(files).toContain("job.json");
       expect(files).toContain("plan.json");
       expect(files).toContain("按班级考场安排.xlsx");
@@ -218,6 +230,7 @@ describe("多场次导出剔除空置考场", () => {
 
       const exportedJob = JSON.parse(readFileSync(nodePath.join(dir, "job.json"), "utf8")) as Job;
       const keptIds = new Set(usedRoomIds(MULTI_RESULT));
+
       expect(exportedJob.rooms.map((r) => r.id)).toEqual(
         MULTI_JOB.rooms.filter((r) => keptIds.has(r.id)).map((r) => r.id),
       );
@@ -232,6 +245,7 @@ describe("多场次导出剔除空置考场", () => {
       const exportedPlan = JSON.parse(readFileSync(nodePath.join(dir, "plan.json"), "utf8")) as {
         emptyRooms: string[];
       };
+
       expect(exportedPlan.emptyRooms).toEqual(MULTI_RESULT.emptyRooms);
       expect(exportedPlan.emptyRooms.length).toBeGreaterThan(0);
     });
@@ -246,11 +260,14 @@ describe("多场次导出剔除空置考场", () => {
       });
 
       const files = readdirSync(dir);
+
       expect(files).toContain("按班级考场安排");
       expect(files).toContain("考场监考表");
+
       const classFiles = readdirSync(nodePath.join(dir, "按班级考场安排"));
       const roomFiles = readdirSync(nodePath.join(dir, "考场监考表"));
       const classes = new Set(MULTI_RESULT.byStudent.map((student) => student.className));
+
       expect(classFiles).toHaveLength(classes.size);
       expect(classFiles.every((name) => name.endsWith(".xlsx"))).toBe(true);
       expect(roomFiles).toHaveLength(MULTI_RESULT.seatings.length);
@@ -277,6 +294,7 @@ describe("多场次导出剔除空置考场", () => {
         job: MULTI_JOB,
       });
       const exportedJob = JSON.parse(readFileSync(nodePath.join(dir, "job.json"), "utf8")) as Job;
+
       expect(exportedJob.rooms).toHaveLength(MULTI_JOB.rooms.length);
       expect(written.removedRooms).toEqual([]);
       expect(written.directories.classFiles).toBe(0);
@@ -302,6 +320,7 @@ describe("多场次导出剔除空置考场", () => {
         job: MULTI_JOB,
       });
       const classFiles = readdirSync(nodePath.join(dir, "按班级考场安排"));
+
       expect(classFiles).toHaveLength(1);
       expect(classFiles[0]).not.toMatch(/[/\\:*?"<>|]/);
       expect(classFiles[0]!.endsWith(".xlsx")).toBe(true);
@@ -318,6 +337,7 @@ describe("多场次导出剔除空置考场", () => {
         writeWorkbooks: false,
       });
       const files = readdirSync(dir);
+
       expect(files).toContain("plan.json");
       expect(files).toContain("job.json");
       expect(files).not.toContain("按班级考场安排.xlsx");

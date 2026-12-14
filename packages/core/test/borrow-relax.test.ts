@@ -100,7 +100,9 @@ function borrowJob(subjectRoom: Record<string, string>, physicsChemistryBiology 
 
 function seatingOf(result: ReturnType<typeof planAll>, roomId: string): SeatingPlan {
   const seating = result.seatings.find((item) => item.roomId === roomId);
+
   expect(seating).toBeDefined();
+
   return seating!;
 }
 
@@ -116,10 +118,12 @@ describe("考场级放宽「同班相邻」（A）", () => {
     expect(result.relaxedRooms).toEqual(["R17"]);
 
     const relaxed = result.diagnostics.find((d) => d.code === "ROOM_SAME_CLASS_RELAXED")!;
+
     expect(relaxed.severity).toBe("warning");
     expect(relaxed.evidence).toMatchObject({ roomId: "R17", relaxSameClass: true, limit: 35 });
 
     const seating = seatingOf(result, "R17");
+
     expect(seating.studentIds).toHaveLength(23);
     expect(seating.relaxedSameClass).toBe(true);
     expect(seating.result.ok).toBe(true);
@@ -127,14 +131,18 @@ describe("考场级放宽「同班相邻」（A）", () => {
 
     // 独立校验器也只是 warning，不再拦导出
     const validation = validateAll(job, result);
+
     expect(validation.ok).toBe(true);
+
     const relaxedIssue = validation.issues.find((issue) => issue.code === "ADJACENCY_RELAXED")!;
+
     expect(relaxedIssue.severity).toBe("warning");
     expect(validation.issues.some((issue) => issue.code === "ADJACENCY_CONFLICT")).toBe(false);
   });
 
   it("relaxSameClass: 30（数字版）同理；不给 relax 时仍然报 CLASS_LIMIT_EXCEEDED（回归）", () => {
     const numeric = planAll(relaxJob(30));
+
     expect(numeric.diagnostics.some((d) => d.code === "CLASS_LIMIT_EXCEEDED")).toBe(false);
     expect(numeric.ok).toBe(true);
     expect(numeric.relaxedRooms).toEqual(["R17"]);
@@ -143,6 +151,7 @@ describe("考场级放宽「同班相邻」（A）", () => {
     ).toMatchObject({ roomId: "R17", relaxSameClass: 30, limit: 30 });
 
     const strict = planAll(relaxJob(undefined));
+
     expect(strict.diagnostics.some((d) => d.code === "CLASS_LIMIT_EXCEEDED")).toBe(true);
     expect(strict.ok).toBe(false);
     expect(strict.relaxedRooms).toEqual([]);
@@ -168,10 +177,13 @@ describe("按科目借考（C）", () => {
         seatNo: expect.any(Number),
       },
     ]);
+
     const applied = result.diagnostics.find((d) => d.code === "SUBJECT_ROOM_APPLIED")!;
+
     expect(applied.severity).toBe("info");
 
     const target = seatingOf(result, "R1");
+
     expect(target.borrowedSubjects).toEqual({ "33300001": ["biology"] });
     expect(target.studentIds).toContain("33300001");
     // 目标座位组里确实有「生物」这张卷子，但该时段仍然只有这一科
@@ -181,6 +193,7 @@ describe("按科目借考（C）", () => {
     const biologySlot = slotWith(result.slots, "biology").id;
     const wu = result.byStudent.find((s) => s.studentId === "33300001")!;
     const biology = wu.slots[biologySlot]!;
+
     expect(biology.subject).toBe("biology");
     expect(biology.roomId).toBe("R1");
     expect(biology.seatNo).toBe(result.borrowings[0]!.seatNo);
@@ -188,11 +201,14 @@ describe("按科目借考（C）", () => {
     // 其余时段（缺考的空档除外）全在钉住的主考场 R2
     for (const [slotId, assignment] of Object.entries(wu.slots)) {
       if (slotId === biologySlot || assignment == null) continue;
+
       expect(assignment.roomId).toBe("R2");
     }
+
     expect(wu.distinctRooms).toBe(2);
 
     const validation = validateAll(job, result);
+
     expect(validation.ok).toBe(true);
     expect(validation.hardRuleClashes).toEqual([]);
   });
@@ -202,6 +218,7 @@ describe("按科目借考（C）", () => {
     const result = planAll(borrowJob({ history: "R1" }));
 
     const clash = result.diagnostics.find((d) => d.code === "SUBJECT_ROOM_CLASH")!;
+
     expect(clash.severity).toBe("error");
     expect(clash.message).toContain("第一考场");
     expect(clash.message).toContain("第4时段");
@@ -218,6 +235,7 @@ describe("按科目借考（C）", () => {
     const result = planAll(borrowJob({ biology: "R1" }, 30));
 
     const noSeat = result.diagnostics.find((d) => d.code === "SUBJECT_ROOM_NO_SEAT")!;
+
     expect(noSeat.severity).toBe("error");
     expect(noSeat.message).toContain("第一考场");
     expect(noSeat.evidence).toMatchObject({
@@ -231,10 +249,12 @@ describe("按科目借考（C）", () => {
 
   it("借考目标考场不存在 / 科目没选 → 明确报错，绝不静默", () => {
     const unknownRoom = planAll(borrowJob({ biology: "R99" }));
+
     expect(unknownRoom.diagnostics.some((d) => d.code === "SUBJECT_ROOM_UNKNOWN_ROOM")).toBe(true);
     expect(unknownRoom.ok).toBe(false);
 
     const unknownSubject = planAll(borrowJob({ politics: "R1" }));
+
     expect(unknownSubject.diagnostics.some((d) => d.code === "SUBJECT_ROOM_UNKNOWN_SUBJECT")).toBe(
       true,
     );
@@ -248,6 +268,7 @@ describe("按科目借考（C）", () => {
     const result = planAll(job);
 
     const noSlot = result.diagnostics.find((d) => d.code === "SUBJECT_ROOM_NO_SLOT")!;
+
     expect(noSlot.severity).toBe("error");
     expect(noSlot.message).toContain("生物");
     expect(result.ok).toBe(false);
@@ -259,7 +280,9 @@ describe("按科目借考（C）", () => {
     const result = planAll(job);
 
     expect(result.ok).toBe(true);
+
     const target = seatingOf(result, "R3");
+
     expect(target.studentIds).toEqual(["33300001"]);
     expect(target.subjects).toEqual(["biology"]);
     expect(target.borrowedSubjects).toEqual({ "33300001": ["biology"] });
@@ -304,11 +327,13 @@ describe("按科目借考（C）", () => {
       ],
     };
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
 
     const biologySlot = slotWith(result.slots, "biology").id;
     const wuSchedule = result.byStudent.find((s) => s.studentId === "33300001")!;
     const peerSchedule = result.byStudent.find((s) => s.studentId === "peer-1")!;
+
     // 主考场 R2 里小李也考生物（R2 的 subjects 含 biology），但某生那一科必须走借考的目标考场
     expect(seatingOf(result, "R2").subjects).toContain("biology");
     expect(wuSchedule.slots[biologySlot]!.roomId).toBe("R1");
@@ -322,14 +347,17 @@ describe("按科目借考（C）", () => {
     const result = planAll(job);
 
     expect(result.ok).toBe(true);
+
     const rooms = new Map(job.rooms.map((room) => [room.id, room]));
     const wu = result.byStudent.find((s) => s.studentId === "33300001")!;
     // 主考场与借考考场都必须落在靠门列（按各自考场自己的行列数解析）
     for (const assignment of Object.values(wu.slots)) {
       if (!assignment) continue;
+
       expect(seatNoToRCIn(rooms.get(assignment.roomId)!, assignment.seatNo).col).toBe(1);
     }
     const biologySlot = slotWith(result.slots, "biology").id;
+
     expect(wu.slots[biologySlot]!.roomId).toBe("R1");
     expect(seatNoToRCIn(rooms.get("R1")!, wu.slots[biologySlot]!.seatNo).col).toBe(1);
     expect(validateAll(job, result).ok).toBe(true);
@@ -338,6 +366,7 @@ describe("按科目借考（C）", () => {
     const impossible = borrowJob({ biology: "R1" });
     impossible.constraints!.push({ id: "C3-第99列", studentIds: ["33300001"], cols: [99] });
     const bad = planAll(impossible);
+
     expect(bad.diagnostics.some((d) => d.code === "CONSTRAINT_EMPTY_DOMAIN")).toBe(true);
     expect(bad.ok).toBe(false);
     expect(bad.borrowings).toEqual([]);
@@ -349,7 +378,9 @@ describe("显式时段 / 禁止同段（B）", () => {
     const result = planAll(borrowJob({ biology: "R1" }, 10));
 
     expect(result.slots).toEqual(SLOTS_7);
+
     const provided = result.diagnostics.find((d) => d.code === "SLOTS_PROVIDED")!;
+
     expect(provided.severity).toBe("info");
     expect(provided.evidence).toMatchObject({ slots: 7 });
   });
@@ -364,6 +395,7 @@ describe("显式时段 / 禁止同段（B）", () => {
     const result = planAll(job);
 
     const conflict = result.diagnostics.find((d) => d.code === "SLOTS_CONFLICT")!;
+
     expect(conflict.severity).toBe("error");
     expect(conflict.message).toContain("同一时段");
     expect(result.ok).toBe(false);
@@ -427,7 +459,9 @@ describe("分房游标回卷 / 同批两段共用考场（D）", () => {
 
       expect(result.diagnostics.some((d) => d.code === "CAPACITY_INSUFFICIENT")).toBe(false);
       expect(result.ok).toBe(true);
+
       const r3 = seatingOf(result, "R3");
+
       expect(r3.studentIds).toHaveLength(28);
       expect(r3.subjects).toEqual(
         expect.arrayContaining(["chinese", "math", "english", "history", "geography", "politics"]),
@@ -450,12 +484,16 @@ describe("分房游标回卷 / 同批两段共用考场（D）", () => {
 
     expect(result.ok).toBe(true);
     expect(result.diagnostics.some((d) => d.code === "ROOMS_SHARED")).toBe(false);
+
     const used = result.seatings.filter((seating) => seating.studentIds.length > 0);
+
     expect(used).toHaveLength(2);
+
     // 一个考场里只有一个批次：不会出现「物理 + 历史」这种两条批次同房的科目并集
     for (const seating of used) {
       const hasPhysics = seating.subjects.includes("physics");
       const hasHistory = seating.subjects.includes("history");
+
       expect(hasPhysics).not.toBe(hasHistory);
     }
   });

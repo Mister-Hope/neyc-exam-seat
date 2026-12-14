@@ -2712,10 +2712,7 @@ const studentPayload = (plan) =>
   ]);
 
 /** 考场/科目文本的基础名：去掉「（…）」后缀。 */
-const baseNameOf = (text) =>
-  String(text)
-    .split(/[（(]/)[0]
-    .trim();
+const baseNameOf = (text) => String(text).split(/[（(]/)[0].trim();
 /** 数据行（第 4 行起）用到的样式下标集合。 */
 const dataStyleIdsOf = (sheetXml) =>
   new Set(

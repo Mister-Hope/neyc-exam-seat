@@ -34,9 +34,11 @@ function parseExactlyOne(stdout: string): {
   error?: { code?: string; message?: string };
 } {
   const text = stdout.trim();
+
   expect(text.startsWith("{")).toBe(true);
   expect(text.endsWith("}")).toBe(true);
   expect(text.split(/\n(?=\{)/)).toHaveLength(1); // 只有一个顶层对象
+
   return JSON.parse(text) as { ok?: boolean; error?: { code?: string; message?: string } };
 }
 
@@ -60,7 +62,9 @@ describe("cli 失败输出（--json / 人类可读）", () => {
         const code = await main(["node", "exam-seat", "--json", "plan", "--job", bad]);
 
         expect(code).toBe(EXIT_USAGE);
+
         const payload = parseExactlyOne(captured.stdout());
+
         expect(payload.ok).toBe(false);
         expect(payload.error!.code).toBe("INVALID_JSON");
         expect(String(payload.error!.message)).toContain("不是合法 JSON");
@@ -76,7 +80,9 @@ describe("cli 失败输出（--json / 人类可读）", () => {
       const code = await main(["node", "exam-seat", "--json", "plan", "--job", missing]);
 
       expect(code).toBe(EXIT_USAGE);
+
       const payload = parseExactlyOne(captured.stdout());
+
       expect(payload.ok).toBe(false);
       expect(payload.error!.code).toBe("FILE_NOT_FOUND");
       expect(String(payload.error!.message)).toContain("读不到 job 文件");
@@ -88,7 +94,9 @@ describe("cli 失败输出（--json / 人类可读）", () => {
       const code = await main(["node", "exam-seat", "--json", "frobnicate"]);
 
       expect(code).toBe(EXIT_USAGE);
+
       const payload = parseExactlyOne(captured.stdout());
+
       expect(payload.ok).toBe(false);
       expect(payload.error!.code).toBe("USAGE");
       expect(payload.error!.message).toBe("unknown command 'frobnicate'");
@@ -100,7 +108,9 @@ describe("cli 失败输出（--json / 人类可读）", () => {
       const code = await main(["node", "exam-seat", "--json", "plan"]);
 
       expect(code).toBe(EXIT_USAGE);
+
       const payload = parseExactlyOne(captured.stdout());
+
       expect(payload.ok).toBe(false);
       expect(payload.error!.code).toBe("USAGE");
       expect(payload.error!.message).toBe("required option '--job <file>' not specified");
@@ -132,7 +142,9 @@ describe("cli 失败输出（--json / 人类可读）", () => {
 
       expect(code).toBe(EXIT_USAGE);
       expect(captured.stdout()).toBe("");
+
       const lines = captured.stderr().trim().split("\n");
+
       expect(lines).toHaveLength(2);
       expect(lines[0]).toBe("error: unknown command 'frobnicate'");
       expect(lines[1]).toBe("exam-seat: error: unknown command 'frobnicate'");
@@ -144,7 +156,9 @@ describe("cli 失败输出（--json / 人类可读）", () => {
 
       expect(code).toBe(EXIT_USAGE);
       expect(captured.stdout()).toBe("");
+
       const lines = captured.stderr().trim().split("\n");
+
       expect(lines).toHaveLength(2);
       expect(lines[0]).toBe("error: required option '--job <file>' not specified");
       expect(lines[1]).toBe("exam-seat: error: required option '--job <file>' not specified");

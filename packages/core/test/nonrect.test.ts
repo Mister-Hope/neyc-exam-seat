@@ -220,11 +220,13 @@ describe("§4.5 非矩形考场编号（7 排 × 5 列 + [2,4] = 37 座）", () 
     for (let row = 1; row <= 7; row += 1) {
       for (let physicalCol = 1; physicalCol <= 5; physicalCol += 1) {
         const businessCol = 6 - physicalCol;
+
         expect(rcToSeatNo(row, businessCol, 7, 5, [2, 4]), `r${row}c${physicalCol}`).toBe(
           physical[row - 1]![physicalCol - 1],
         );
       }
     }
+
     expect(rcToSeatNo(0, 4, 7, 5, [2, 4])).toBe(30); // 物理 c2
     expect(rcToSeatNo(0, 2, 7, 5, [2, 4])).toBe(15); // 物理 c4
   });
@@ -232,12 +234,14 @@ describe("§4.5 非矩形考场编号（7 排 × 5 列 + [2,4] = 37 座）", () 
   it("seatNoToRC 与 rcToSeatNo 互为逆运算（含加座）", () => {
     for (let seatNo = 1; seatNo <= 37; seatNo += 1) {
       const rc = seatNoToRC(seatNo, 7, 5, [2, 4]);
+
       expect(rcToSeatNo(rc.row, rc.col, 7, 5, [2, 4]), `seat ${seatNo}`).toBe(seatNo);
     }
     for (let row = 0; row <= 7; row += 1) {
       for (let col = 1; col <= 5; col += 1) {
         const seatNo = rcToSeatNo(row, col, 7, 5, [2, 4]);
         if (seatNo === -1) continue;
+
         expect(seatNoToRC(seatNo, 7, 5, [2, 4])).toEqual({ row, col });
       }
     }
@@ -281,6 +285,7 @@ describe("maxSameClass 按真实座位图算", () => {
     for (let rows = 1; rows <= 9; rows += 1) {
       for (let cols = 1; cols <= 9; cols += 1) {
         const spec: RoomSpec = { id: "R", rows, cols };
+
         expect(maxSameClass(spec, "king"), `${rows}×${cols} king`).toBe(
           Math.ceil(rows / 2) * Math.ceil(cols / 2),
         );
@@ -324,8 +329,10 @@ describe("compileModel 的非矩形几何", () => {
     expect(room.relaxedSameClass).toBe(false);
     // grid 语义不变：只含第 1..rows 排，(row-1)*cols+(col-1) → 全局下标
     expect(room.grid).toHaveLength(35);
+
     for (const [seatNo, row, col] of TABLE_37) {
       if (row === 0) continue;
+
       expect(room.grid[(row - 1) * 5 + (col - 1)], `seat ${seatNo}`).toBe(seatNo - 1);
     }
   });
@@ -337,28 +344,34 @@ describe("compileModel 的非矩形几何", () => {
     expect(model.seatRow[29]).toBe(0);
     expect(model.seatCol[29]).toBe(4);
     expect(model.seatNo[29]).toBe(30);
+
     const extras = [...model.seatRow].filter((row) => row === 0);
+
     expect(extras).toHaveLength(2);
   });
 
   it("8 邻域：加座 (0,2) 只与第 1 排的 1/2/3 列相邻", () => {
     const extra = seatAt(room, 0, 2);
+
     expect(extra).toBe(14);
     expect(new Set(neighborsOf(model, extra))).toEqual(
       new Set([seatAt(room, 1, 1), seatAt(room, 1, 2), seatAt(room, 1, 3)]),
     );
     expect(neighborsOf(model, extra)).not.toContain(seatAt(room, 1, 4));
     expect(neighborsOf(model, extra)).not.toContain(seatAt(room, 0, 4));
+
     // 对称
     for (const col of [1, 2, 3]) {
       expect(neighborsOf(model, seatAt(room, 1, col))).toContain(extra);
     }
+
     expect(neighborsOf(model, seatAt(room, 1, 4))).not.toContain(extra);
   });
 
   it("两个加座之间不相邻（第 2、4 列中间隔着第 3 列）", () => {
     const a = seatAt(room, 0, 2);
     const b = seatAt(room, 0, 4);
+
     expect(neighborsOf(model, a)).not.toContain(b);
     expect(neighborsOf(model, b)).not.toContain(a);
   });
@@ -367,6 +380,7 @@ describe("compileModel 的非矩形几何", () => {
     const orth = compileModel(makeJob([RECT_37]), "orthogonal");
     const orthRoom = orth.rooms[0]!;
     const extra = seatAt(orthRoom, 0, 2);
+
     expect(neighborsOf(orth, extra)).toEqual([seatAt(orthRoom, 1, 2)]);
     expect(neighborsOf(orth, extra)).not.toContain(seatAt(orthRoom, 0, 4));
     expect(neighborsOf(orth, seatAt(orthRoom, 1, 2))).toContain(extra);
@@ -383,6 +397,7 @@ describe("compileModel 的非矩形几何", () => {
     ];
     for (const [value, expected] of cases) {
       const spec: RoomSpec = { id: "R", rows: 2, cols: 2, relaxSameClass: value };
+
       expect(compileModel(makeJob([spec])).rooms[0]!.relaxedSameClass).toBe(expected);
     }
   });
@@ -399,6 +414,7 @@ describe("纯矩形向后兼容（逐元素对照旧实现）", () => {
       const legacy = legacyRoom(spec, adjacency);
       const model = compileModel(makeJob([spec]), adjacency);
       const room = model.rooms[0]!;
+
       expect(room.capacity).toBe(legacy.capacity);
       expect(model.seatCount).toBe(legacy.capacity);
       expect([...room.grid]).toEqual([...legacy.grid]);
@@ -420,6 +436,7 @@ describe("纯矩形向后兼容（逐元素对照旧实现）", () => {
         const expected = legacyRoom(spec, "king");
         const row = expected.seatRow[seatNo - 1]!;
         const col = expected.seatCol[seatNo - 1]!;
+
         expect(seatNoToRC(seatNo, spec.rows, spec.cols), `seat ${seatNo}`).toEqual({ row, col });
         expect(seatNoToRC(seatNo, spec.rows, spec.cols, []), `seat ${seatNo}`).toEqual({
           row,

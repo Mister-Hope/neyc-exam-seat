@@ -43,9 +43,11 @@ describe("`CLASS_LIMIT_EXCEEDED` 的一键建议（task-66）", () => {
   it("① 首条 `add-rooms` 建议**应用后真的够**：预检不再报 CLASS_LIMIT_EXCEEDED", () => {
     const job = reportJob();
     const diagnostics = classLimitDiagnostics(job);
+
     expect(diagnostics).toHaveLength(1);
 
     const first = diagnostics[0]!.suggestions[0]!;
+
     expect(first.id).toBe("add-rooms-for-class");
     // 文案要如实写明差多少、加完能容纳多少（不能只说「加 1 个考场」）
     expect(first.label).toContain("再加 3 个考场");
@@ -54,6 +56,7 @@ describe("`CLASS_LIMIT_EXCEEDED` 的一键建议（task-66）", () => {
     expect(first.effect).toContain("差 24 人");
 
     const patched = applyAddRooms(job, first.patch ?? []);
+
     expect(patched.rooms).toHaveLength(7);
     expect(classLimitDiagnostics(patched)).toHaveLength(0);
   });
@@ -79,9 +82,12 @@ describe("`CLASS_LIMIT_EXCEEDED` 的一键建议（task-66）", () => {
     )!;
 
     expect(exclude.label).toContain("01班");
+
     const indices = excludedIndices(exclude.patch ?? []);
     const roster = job.students ?? [];
+
     expect(indices).toHaveLength(24);
+
     for (const index of indices) {
       expect(roster[index]!.className).toBe("01班");
     }
@@ -101,12 +107,14 @@ describe("`CLASS_LIMIT_EXCEEDED` 的一键建议（task-66）", () => {
       rooms: [1, 2, 3, 4].map((n) => ({ id: `R${n}`, name: `第${n}考场`, rows: 6, cols: 5 })),
     };
     const diagnostics = classLimitDiagnostics(job);
+
     expect(diagnostics).toHaveLength(10);
 
     const all = diagnostics.flatMap((diagnostic) => diagnostic.suggestions ?? []);
     const keys = all.map((suggestion) =>
       JSON.stringify({ id: suggestion.id, patch: suggestion.patch }),
     );
+
     // 去重后不能有重复动作（修复前是 10 条相同诊断 × 2 条相同建议 = 20 条重复）
     expect(new Set(keys).size).toBe(keys.length);
     // 「加考场」是同一个动作 → 全局只留一条；「少排人」每个班针对不同学生，是不同动作
@@ -121,7 +129,9 @@ describe("`CLASS_LIMIT_EXCEEDED` 的一键建议（task-66）", () => {
 
     expect(diagnostic.severity).toBe("error");
     expect(pre.fatal).toBe(true);
+
     const result = plan(job);
+
     expect(result.delivery).toBe("blocked");
     expect(blocksListExport(result.diagnostics)).toBe(true);
   });

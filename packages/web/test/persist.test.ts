@@ -22,6 +22,7 @@ describe("localStorage 持久化（键名前缀 exam-seat:）", () => {
 
   it("存取往返：刷新页面后配置不丢", () => {
     const state = { students: [{ id: "A", name: "张三", className: "一班" }], fileName: "x.xlsx" };
+
     expect(saveState("roster", state)).toBe(true);
     expect(localStorage.getItem("exam-seat:roster")).not.toBeNull();
     expect(loadState("roster", null)).toEqual(state);
@@ -29,7 +30,9 @@ describe("localStorage 持久化（键名前缀 exam-seat:）", () => {
 
   it("没有存过 / 存坏了都回退到默认值", () => {
     expect(loadState("missing", { fallback: true })).toEqual({ fallback: true });
+
     localStorage.setItem("exam-seat:rooms", "{坏掉的 JSON");
+
     expect(loadState("rooms", { rooms: [] })).toEqual({ rooms: [] });
   });
 
@@ -37,6 +40,7 @@ describe("localStorage 持久化（键名前缀 exam-seat:）", () => {
     saveState("a", 1);
     saveState("b", 2);
     removeState("a");
+
     expect(loadState("a", null)).toBeNull();
     expect(loadState("b", null)).toBe(2);
   });
@@ -44,6 +48,7 @@ describe("localStorage 持久化（键名前缀 exam-seat:）", () => {
   it("无法序列化的值不会抛异常，只是存不进去", () => {
     const circular: Record<string, unknown> = {};
     circular.self = circular;
+
     expect(saveState("bad", circular)).toBe(false);
   });
 
@@ -52,6 +57,7 @@ describe("localStorage 持久化（键名前缀 exam-seat:）", () => {
     saveState("result", 2);
     localStorage.setItem("someone-else", "keep");
     const removed = clearExamSeatStorage();
+
     expect(removed.sort()).toEqual(["exam-seat:result", "exam-seat:roster"]);
     expect(localStorage.getItem("someone-else")).toBe("keep");
     expect(localStorage.getItem("exam-seat:roster")).toBeNull();

@@ -107,9 +107,11 @@ function fixture(): PlanAllResult {
 describe("导出：考场地点走 job.rooms，监考表不再有「监考：」", () => {
   it("监考表第二行小字是「地点：高二三班」，且全表没有「监考：」", () => {
     const sheets = buildInvigilatorSheets(fixture(), ROOMS);
+
     expect(sheets).toHaveLength(1);
 
     const text = sheetText(sheets[0]!);
+
     expect(text).toContain("地点：高二三班");
     expect(text).not.toContain("监考：");
 
@@ -127,11 +129,13 @@ describe("导出：考场地点走 job.rooms，监考表不再有「监考：」
     const rows = rowTexts(overall);
 
     const headers = rows.find((row) => row.includes("准考证号"));
+
     expect(headers).toBeDefined();
     // 考场与地点合并成一列，后面紧跟「主座位号」
     expect(headers![headers!.indexOf("主考场") + 1]).toBe("主座位号");
 
     const studentRow = rows.find((row) => row.includes("张三"));
+
     expect(studentRow).toBeDefined();
     // 地点里的中点会被清理后再拼上：高二·三班 → 高二三班
     expect(String(studentRow![headers!.indexOf("主考场")])).toBe("第一考场·高二三班");
@@ -141,6 +145,7 @@ describe("导出：考场地点走 job.rooms，监考表不再有「监考：」
 
   it("没给 rooms 时地点退化成空/破折号，不会误报别人的地点", () => {
     const sheets = buildInvigilatorSheets(fixture(), undefined);
+
     expect(sheetText(sheets[0]!)).not.toContain("高二三班");
   });
 });

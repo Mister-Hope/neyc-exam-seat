@@ -396,6 +396,7 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
     expect(coreMocks.plan).not.toHaveBeenCalled();
 
     const store = useResultStore();
+
     expect(store.mode).toBe("all");
     expect(store.hasMultiResult).toBe(true);
     expect(store.planAll?.seatings).toHaveLength(4);
@@ -406,6 +407,7 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
 
     const slots = container.querySelector('[data-testid="multi-slots"]')?.textContent ?? "";
     for (const text of ["语文", "物理"]) expect(slots).toContain(text);
+
     expect(container.querySelector('[data-testid="remove-empty-rooms"]')).not.toBeNull();
 
     app.unmount();
@@ -418,6 +420,7 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
     await flush();
 
     expect(useRoomsStore().rooms.map((item) => item.id)).toContain("R5");
+
     click(container, "remove-empty-rooms");
     await flush();
 
@@ -446,6 +449,7 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
     expect(coreMocks.planAll).not.toHaveBeenCalled();
 
     const store = useResultStore();
+
     expect(store.mode).toBe("single");
     expect(store.result).not.toBeNull();
     expect(store.planAll).toBeNull();
@@ -464,7 +468,9 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
     const singleToggle = [
       ...container.querySelectorAll<HTMLButtonElement>('[data-testid="solve-mode"] button'),
     ].find((el) => el.textContent?.includes("单场"));
+
     expect(singleToggle).toBeDefined();
+
     singleToggle!.click();
     await flush();
 
@@ -472,7 +478,9 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
     await flush();
 
     expect(FakeWorker.requests.at(-1)?.mode).toBe("single");
+
     const store = useResultStore();
+
     expect(store.mode).toBe("single");
     expect(store.result).not.toBeNull();
     expect(store.hasMultiResult).toBe(false);
@@ -505,6 +513,7 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
 
     const summary =
       container.querySelector('[data-testid="multi-relax-borrow"]')?.textContent ?? "";
+
     expect(summary).toContain("第4考场");
     expect(summary).toContain("借考");
     expect(summary).toContain("1 人次");
@@ -519,6 +528,7 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
     const { app, container } = await mountSolve(pinia);
 
     const text = container.textContent ?? "";
+
     expect(text).toContain("求解时间上限");
     expect(text).toContain("秒，默认 10 秒");
     expect(text).not.toContain("毫秒");
@@ -527,6 +537,7 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
     expect(text).not.toContain("job.json");
 
     const seconds = container.querySelector<HTMLInputElement>('[aria-label="求解时间上限（秒）"]');
+
     expect(seconds?.value).toBe("10");
 
     app.unmount();
@@ -541,6 +552,7 @@ describe("第 ⑤ 步：带选科默认多场次（场次编排）", () => {
     await flush();
 
     const text = container.textContent ?? "";
+
     expect(text).toContain("已放宽：本考场内同班相邻不算冲突");
     expect(text).not.toContain("roomRelaxed");
     expect(text).not.toContain("已降级");
@@ -570,6 +582,7 @@ describe("求解 Worker：mode 分发", () => {
 
     await import("@/workers/solver.worker");
     const handler = listeners.at(-1);
+
     expect(handler).toBeDefined();
 
     const all = allFixture();

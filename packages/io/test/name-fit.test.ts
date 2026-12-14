@@ -31,6 +31,7 @@ const ROWS: XlsxCellInput[][] = [
 describe("displayStudentName：按码点截到 N 个字", () => {
   it("超过 5 个字截成前 5 个", () => {
     const truncated = displayStudentName(LONG_NAME);
+
     expect(truncated).toBe("阿依古丽娜");
     expect(truncated).toHaveLength(DEFAULT_NAME_MAX_CHARS);
   });
@@ -57,6 +58,7 @@ describe("fitNamesToA4：只在整表超 A4 时才截姓名", () => {
   it("超宽：长姓名截成 5 个字，其它列不动，并报 truncatedNames", () => {
     // 极窄阈值模拟「整表超宽」
     const fitted = fitNamesToA4(ROWS, { availableWidthCm: 5 });
+
     expect(fitted.truncatedNames).toBe(true);
     expect(String(rowValues(fitted.rows[1]!)[1])).toBe("阿依古丽娜");
     expect(String(rowValues(fitted.rows[2]!)[1])).toBe("阿依古丽米");
@@ -69,6 +71,7 @@ describe("fitNamesToA4：只在整表超 A4 时才截姓名", () => {
 
   it("不超宽：一个名字都不动，原样返回", () => {
     const fitted = fitNamesToA4(ROWS, { availableWidthCm: 30 });
+
     expect(fitted.truncatedNames).toBe(false);
     expect(fitted.rows).toBe(ROWS);
     expect(String(rowValues(fitted.rows[1]!)[1])).toBe(LONG_NAME);
@@ -80,6 +83,7 @@ describe("fitNamesToA4：只在整表超 A4 时才截姓名", () => {
       [cell("2501"), cell("王小明"), cell("20240101")],
     ];
     const fitted = fitNamesToA4(shortRows, { availableWidthCm: 2 });
+
     expect(fitted.truncatedNames).toBe(false);
     expect(fitted.rows).toBe(shortRows);
   });
@@ -150,8 +154,11 @@ describe("buildClassScheduleRows：truncatedNames", () => {
   it("真实量级（720 人、最长 13 字）不超宽 → truncatedNames=false，姓名原样", () => {
     const big = realSizeResult();
     const { rows, truncatedNames } = buildClassScheduleRows(big, cohorts());
+
     expect(truncatedNames).toBe(false);
+
     const names = rows.map((row) => String(rowValues(row)[1]));
+
     expect(names).toContain(LONG_NAME);
     expect(names.every((name) => name.length >= 3)).toBe(true);
   });
@@ -179,12 +186,15 @@ describe("buildClassScheduleRows：truncatedNames", () => {
     ]);
 
     const { rows, headers, truncatedNames } = buildClassScheduleRows(wide, cohorts());
+
     expect(truncatedNames).toBe(true);
     expect(headers[1]).toBe("姓名");
     // 13 字 → 前 5 字
     expect(String(rowValues(rows[0]!)[1])).toBe("阿依古丽娜");
+
     // 单班表用同一个全局结论，显示一致
     const single = buildClassScheduleRows(wide, cohorts(), { className: "2501" });
+
     expect(single.truncatedNames).toBe(true);
     expect(single.rows.map((row) => rowValues(row)[1])).toEqual(["阿依古丽娜", "阿依古丽米"]);
   });
