@@ -96,6 +96,7 @@ describe("加座（行号 0）必须参与语义检查（task-58）", () => {
     const job = twoStudentJob(room, [{ id: "C1", studentIds: ["A0"], rows: ["first"] }]);
 
     const report = validate(job, atExtra);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((issue) => issue.code === "CONSTRAINT_UNMET")).toBe(true);
     // ⚠️ 注意：`CONSTRAINT_UNMET` 在 task-51 里是「可降级」码（为了保住 strict 模式的 exit 2 契约），
@@ -117,6 +118,7 @@ describe("加座（行号 0）必须参与语义检查（task-58）", () => {
     const base = plan(job);
     const extra = extraSeatNo(room);
     const front = extra - 1; // 同列第 1 排
+
     expect(seatNoToRCIn(room, front)).toEqual({ row: 1, col: 2 });
 
     let tampered = moveTo(base, room, "A0", extra);
@@ -134,6 +136,7 @@ describe("加座（行号 0）必须参与语义检查（task-58）", () => {
     const okResult = moveTo(base, room, "A0", extraSeatNo(room));
 
     const report = validate(job, okResult);
+
     expect(report.ok).toBe(true);
     expect(report.issues.filter((issue) => issue.severity === "error")).toEqual([]);
   });
@@ -149,6 +152,7 @@ describe("validateAll 收紧：清空 / 删一科 / 非法时段都要拦住（t
     victim.distinctRooms = 0;
 
     const report = validateAll(job, tampered);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((issue) => issue.code === "ENTRY_MISSING_STUDENT")).toBe(true);
     expect(evaluateDeliveryAll(job, tampered)).toBe("blocked");
@@ -161,6 +165,7 @@ describe("validateAll 收紧：清空 / 删一科 / 非法时段都要拦住（t
     for (const key of Object.keys(victim.slots)) victim.slots[key] = null;
 
     const report = validateAll(job, tampered);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((issue) => issue.code === "ENTRY_MISSING_STUDENT")).toBe(true);
     expect(evaluateDeliveryAll(job, tampered)).toBe("blocked");
@@ -176,6 +181,7 @@ describe("validateAll 收紧：清空 / 删一科 / 非法时段都要拦住（t
     );
 
     const report = validateAll(job, tampered);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((issue) => issue.code === "ENTRY_MISSING_SLOT")).toBe(true);
     expect(evaluateDeliveryAll(job, tampered)).toBe("blocked");
@@ -189,6 +195,7 @@ describe("validateAll 收紧：清空 / 删一科 / 非法时段都要拦住（t
     victim.slots["T99-不存在"] = { ...victim.slots[slotId]! };
 
     const report = validateAll(job, tampered);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((issue) => issue.code === "ENTRY_UNKNOWN_SLOT")).toBe(true);
     expect(evaluateDeliveryAll(job, tampered)).toBe("blocked");
@@ -201,9 +208,11 @@ describe("validateAll 收紧：清空 / 删一科 / 非法时段都要拦住（t
     expect(validateAll(job, valid).ok).toBe(true);
     expect(evaluateDeliveryAll(job, valid)).toBe(valid.delivery);
     expect(blocksListExport(valid.diagnostics)).toBe(false);
+
     // 篡改后的结果必须靠 evaluateDeliveryAll 复算才拦得住（delivery 字段是旧的）
     const tampered = cloneAll(valid);
     tampered.byStudent[0]!.slots = {};
+
     expect(evaluateDeliveryAll(job, tampered)).toBe("blocked");
   });
 });

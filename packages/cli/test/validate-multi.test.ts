@@ -98,7 +98,9 @@ async function makeMultiPlan(dir: string): Promise<{
   const outDir = nodePath.join(dir, "out");
   writeFileSync(jobPath, JSON.stringify(multiJob()));
   const run = await runCli(["--json", "plan", "--job", jobPath, "--out-dir", outDir]);
+
   expect(run.code).toBe(EXIT_OK);
+
   const planPath = nodePath.join(outDir, "plan.json");
   return { jobPath, planPath, plan: JSON.parse(readFileSync(planPath, "utf8")) as PlanAllResult };
 }
@@ -134,6 +136,7 @@ const OK_VIEW: PlanAllValidationView = {
 describe("多场次校验摘要", () => {
   it("全部通过时逐套列出结论并给通过总结论", () => {
     const text = renderPlanAllValidation(OK_VIEW);
+
     expect(text).toContain("多场次校验通过");
     expect(text).toContain("第一考场（语数外物化生）：12 人");
     expect(text).toContain("第二十考场（政治）：6 人");
@@ -179,6 +182,7 @@ describe("多场次校验摘要", () => {
       ],
     };
     const text = renderPlanAllValidation(bad);
+
     expect(text).toContain("多场次校验未通过");
     expect(text).toContain("ENTRY_DUPLICATE_SEAT");
     expect(text).toContain("第一考场座位 3 坐了两名考生");
@@ -195,6 +199,7 @@ describe("多场次校验摘要", () => {
       hardRuleClashes: [],
       issues: [{ code: "NO_STUDENTS", severity: "error", message: "没有需要安排的考生" }],
     });
+
     expect(text).toContain("没有生成任何座位方案");
     expect(text).toContain("NO_STUDENTS");
     expect(text).toContain("总结论：不通过");
@@ -210,8 +215,11 @@ describe("validate 多场次 plan.json", () => {
     await withTempDir(async (dir) => {
       const made = await makeMultiPlan(dir);
       const run = await runCli(["validate", "--job", made.jobPath, "--plan", made.planPath]);
+
       expect(run.code).toBe(EXIT_OK);
+
       const text = `${run.stdout}${run.stderr}`;
+
       expect(text).toContain("多场次校验通过");
       expect(text).toContain("第1考场（语数外物化生）：12 人");
       expect(text).toContain("第2考场（语数外政史地）：12 人");
@@ -232,12 +240,16 @@ describe("validate 多场次 plan.json", () => {
         "--plan",
         made.planPath,
       ]);
+
       expect(run.code).toBe(EXIT_OK);
+
       const validation = JSON.parse(run.stdout) as PlanAllValidationView;
+
       expect(validation.ok).toBe(true);
       expect(validation.seatings).toHaveLength(made.plan.seatings.length);
       expect(validation.issues).toEqual([]);
       expect(validation.hardRuleClashes).toEqual([]);
+
       for (const seating of validation.seatings) {
         expect(seating.report.ok).toBe(true);
         expect(seating.roomName).toBeTypeOf("string");
@@ -259,8 +271,11 @@ describe("validate 多场次 plan.json", () => {
       writeFileSync(made.planPath, JSON.stringify(corrupted, null, 2));
 
       const run = await runCli(["validate", "--job", made.jobPath, "--plan", made.planPath]);
+
       expect(run.code).toBe(EXIT_INFEASIBLE);
+
       const text = `${run.stdout}${run.stderr}`;
+
       expect(text).toContain("不通过");
       expect(text).not.toContain("内部错误");
 
@@ -272,8 +287,11 @@ describe("validate 多场次 plan.json", () => {
         "--plan",
         made.planPath,
       ]);
+
       expect(jsonRun.code).toBe(EXIT_INFEASIBLE);
+
       const validation = JSON.parse(jsonRun.stdout) as PlanAllValidationView;
+
       expect(validation.ok).toBe(false);
       expect(validation.issues.length).toBeGreaterThan(0);
       expect(validation.issues.some((issue) => issue.severity === "error")).toBe(true);
@@ -297,12 +315,16 @@ describe("validate 多场次 plan.json", () => {
         "--plan",
         made.planPath,
       ]);
+
       expect(jsonRun.code).toBe(EXIT_INFEASIBLE);
+
       const validation = JSON.parse(jsonRun.stdout) as PlanAllValidationView;
+
       expect(validation.ok).toBe(false);
       expect(validation.issues.length).toBeGreaterThan(0);
 
       const textRun = await runCli(["validate", "--job", made.jobPath, "--plan", made.planPath]);
+
       expect(textRun.code).toBe(EXIT_INFEASIBLE);
       expect(`${textRun.stdout}${textRun.stderr}`).not.toContain("内部错误");
     });
@@ -315,12 +337,17 @@ describe("validate 多场次 plan.json", () => {
       writeFileSync(jobPath, JSON.stringify(zeroJob()));
 
       const planRun = await runCli(["--json", "plan", "--job", jobPath, "--out-dir", outDir]);
+
       expect(planRun.code).toBe(EXIT_INFEASIBLE);
+
       const planPath = nodePath.join(outDir, "plan.json");
 
       const jsonRun = await runCli(["--json", "validate", "--job", jobPath, "--plan", planPath]);
+
       expect(jsonRun.code).toBe(EXIT_INFEASIBLE);
+
       const validation = JSON.parse(jsonRun.stdout) as PlanAllValidationView;
+
       expect(validation.ok).toBe(false);
       expect(validation.seatings).toHaveLength(0);
       expect(
@@ -330,8 +357,11 @@ describe("validate 多场次 plan.json", () => {
       ).toBe(true);
 
       const textRun = await runCli(["validate", "--job", jobPath, "--plan", planPath]);
+
       expect(textRun.code).toBe(EXIT_INFEASIBLE);
+
       const text = `${textRun.stdout}${textRun.stderr}`;
+
       expect(text).toContain("没有生成任何座位方案");
       expect(text).toContain("总结论：不通过");
       expect(text).not.toContain("内部错误");
@@ -355,6 +385,7 @@ describe("validate 多场次 plan.json", () => {
         }),
       );
       const planRun = await runCli(["--json", "plan", "--job", jobPath, "--out-dir", outDir]);
+
       expect(planRun.code).toBe(EXIT_OK);
 
       const run = await runCli([
@@ -365,8 +396,11 @@ describe("validate 多场次 plan.json", () => {
         "--plan",
         nodePath.join(outDir, "plan.json"),
       ]);
+
       expect(run.code).toBe(EXIT_OK);
+
       const report = JSON.parse(run.stdout) as { ok: boolean; issues: unknown[] };
+
       expect(report.ok).toBe(true);
       expect(Array.isArray(report.issues)).toBe(true);
     });

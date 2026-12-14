@@ -59,9 +59,11 @@ describe("buildXlsx：SheetJS 能读回", () => {
   it("值 / 合并 / 列宽都能读回", () => {
     // SheetJS 只在 cellStyles:true 时才解析 <cols>
     const workbook = XLSX.read(toArrayBuffer(BOOK), { type: "array", cellStyles: true });
+
     expect(workbook.SheetNames).toEqual(["总表", "2501"]);
 
     const sheet = workbook.Sheets["总表"]!;
+
     expect(sheet.A1!.v).toBe("高二上第一次月考 考场安排 总表");
     expect(sheet.A2!.v).toContain("共 3 人");
     expect(sheet.A4!.v).toBe("2501");
@@ -74,6 +76,7 @@ describe("buildXlsx：SheetJS 能读回", () => {
 
   it("中文列宽按 2 个字符算，行高写进文件", () => {
     const worksheet = zipText(BOOK, "xl/worksheets/sheet1.xml");
+
     expect(worksheet).toContain('ht="26"');
     expect(worksheet).toContain('customHeight="1"');
   });
@@ -110,6 +113,7 @@ describe("styles.xml", () => {
   it("只有一档正文样式，且水平居中（不再有左对齐的 body 与 bodyCenter 两套）", () => {
     // 唯一的正文 xf（fontId=5）必须居中
     const bodyXf = /<xf [^>]*fontId="5"[^>]*>.*?<\/xf>/s.exec(styles)?.[0];
+
     expect(bodyXf).toContain('horizontal="center"');
     // 正文 xf 只出现一次：没有第二处 fontId="5" 的 xf
     expect(styles.match(/fontId="5"/g) ?? []).toHaveLength(1);
@@ -117,6 +121,7 @@ describe("styles.xml", () => {
 
   it("meta 小字仍然左对齐", () => {
     const metaXf = /<xf [^>]*fontId="3"[^>]*>.*?<\/xf>/s.exec(styles)?.[0];
+
     expect(metaXf).toContain('horizontal="left"');
   });
 });
@@ -152,10 +157,13 @@ describe("worksheet：打印设置与元素顺序", () => {
 
   it("正文单元格（A4）指向居中的正文样式", () => {
     const bodyStyle = /<c r="A4" s="(?<style>\d+)"/.exec(worksheet)?.groups?.style;
+
     expect(bodyStyle).toBe("5");
+
     const styles = zipText(BOOK, "xl/styles.xml");
     const cellXfs = /<cellXfs[^>]*>(?<xfs>.*?)<\/cellXfs>/s.exec(styles)?.groups?.xfs ?? "";
     const xfs = [...cellXfs.matchAll(/<xf\b[^>]*?(?:\/>|>.*?<\/xf>)/gs)].map((match) => match[0]);
+
     expect(xfs).toHaveLength(7);
     expect(xfs[Number(bodyStyle)]).toContain('horizontal="center"');
   });
@@ -175,11 +183,13 @@ describe("worksheet：打印设置与元素顺序", () => {
     ];
     const positions = order.map((tag) => worksheet.indexOf(tag));
     for (const position of positions) expect(position).toBeGreaterThan(-1);
+
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
   it("每页重复打印表头写进 workbook 的 definedNames", () => {
     const workbook = zipText(BOOK, "xl/workbook.xml");
+
     expect(workbook).toContain('name="_xlnm.Print_Titles"');
     expect(workbook).toContain("&apos;总表&apos;!$1:$3");
     expect(workbook).toContain("<definedNames>");
@@ -190,6 +200,7 @@ describe("worksheet：打印设置与元素顺序", () => {
   it("包的骨架文件齐全（无 sharedStrings）", () => {
     const entries = readZip(BOOK);
     const names = [...entries.keys()];
+
     expect(names).toContain("[Content_Types].xml");
     expect(names).toContain("_rels/.rels");
     expect(names).toContain("docProps/core.xml");
@@ -213,10 +224,11 @@ describe("sheet 名与兜底", () => {
       sheets: [
         { name: "第一考场（语数外物化生）", rows: [] },
         { name: "第一考场（语数外物化生）", rows: [] },
-        { name: "a/b:c*d?e[f]g\\h", rows: [] },
+        { name: String.raw`a/b:c*d?e[f]g\h`, rows: [] },
       ],
     });
     const workbook = XLSX.read(toArrayBuffer(bytes), { type: "array" });
+
     expect(workbook.SheetNames[0]).toBe("第一考场（语数外物化生）");
     expect(workbook.SheetNames[1]).not.toBe(workbook.SheetNames[0]);
     expect(workbook.SheetNames[1]).toMatch(/\(2\)$/);
@@ -226,6 +238,7 @@ describe("sheet 名与兜底", () => {
   it("一张表都没有时兜底一张空白表（Excel 不接受空工作簿）", () => {
     const bytes = buildXlsx({ sheets: [] });
     const workbook = XLSX.read(toArrayBuffer(bytes), { type: "array" });
+
     expect(workbook.SheetNames).toHaveLength(1);
   });
 
@@ -242,6 +255,7 @@ describe("sheet 名与兜底", () => {
         },
       ],
     };
+
     expect(buildXlsx(spec)).toEqual(buildXlsx(spec));
   });
 });
@@ -258,6 +272,7 @@ describe("buildZip：stored 打包", () => {
       { name: "目录/b.txt", bytes: encoder.encode("中文内容") },
     ]);
     const entries = readZip(bytes); // readZip 内部用 node:zlib 的 crc32 校验
+
     expect([...entries.keys()]).toEqual(["a.txt", "目录/b.txt"]);
     expect(new TextDecoder().decode(entries.get("a.txt"))).toBe("hello");
     expect(new TextDecoder().decode(entries.get("目录/b.txt"))).toBe("中文内容");
@@ -274,6 +289,7 @@ describe("planColumnWidths：内容自适应", () => {
       ["张三", "20260001"],
       ["李四四", "1"],
     ]);
+
     expect(widths[0]).toBe(8); // 「李四四」= 6 + 2
     expect(widths[1]).toBe(10); // 8 + 2
   });
@@ -293,13 +309,17 @@ describe("fitToA4Landscape：按 A4 收窄", () => {
 
   it("不超宽时原样返回", () => {
     const widths = [10, 12, 14];
+
     expect(fitToA4Landscape(widths)).toEqual(widths);
   });
 
   it("超宽时等比收窄到 A4 横向可用宽度以内", () => {
     const widths = [60, 60, 60, 60, 60];
+
     expect(cm(widths)).toBeGreaterThan(A4_LANDSCAPE_CONTENT_WIDTH_CM);
+
     const fitted = fitToA4Landscape(widths);
+
     expect(cm(fitted)).toBeLessThanOrEqual(A4_LANDSCAPE_CONTENT_WIDTH_CM + 1e-9);
     expect(fitted.every((width, index) => width <= widths[index]!)).toBe(true);
     expect(fitted.every((width) => width >= 6)).toBe(true);
@@ -307,6 +327,7 @@ describe("fitToA4Landscape：按 A4 收窄", () => {
 
   it("列多到下限都放不下时退回下限，不产生负数", () => {
     const fitted = fitToA4Landscape(Array.from({ length: 40 }, () => 40));
+
     expect(fitted.every((width) => width >= 6)).toBe(true);
   });
 

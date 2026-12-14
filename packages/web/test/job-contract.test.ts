@@ -34,6 +34,7 @@ function baseDraft(students = 40) {
 describe("job.json 契约（core / CLI / Web / AI 的唯一交换格式）", () => {
   it("buildJob 补齐默认 options，并保持 JSON 可序列化", () => {
     const job = buildJob(baseDraft());
+
     expect(job.jobVersion).toBe(2);
     expect(job.options).toEqual(DEFAULT_OPTIONS);
     expect(job.meta?.title).toBe("2026届高三一模");
@@ -43,6 +44,7 @@ describe("job.json 契约（core / CLI / Web / AI 的唯一交换格式）", () 
   it("导出 → 导入 不丢信息", () => {
     const job = buildJob(baseDraft());
     const roundTrip = parseJobText(serializeJob(job));
+
     expect(roundTrip).toEqual(job);
   });
 
@@ -52,9 +54,12 @@ describe("job.json 契约（core / CLI / Web / AI 的唯一交换格式）", () 
       rooms: [{ id: "R1", rows: 7, cols: 6 }],
     };
     const draft = draftFromJob(minimal);
+
     expect(draft.options).toEqual(DEFAULT_OPTIONS);
     expect(draft.students[0]?.included).toBe(false);
+
     const rebuilt = buildJob(draft);
+
     expect(rebuilt.students).toEqual(minimal.students);
     expect(rebuilt.rooms).toEqual(minimal.rooms);
   });
@@ -85,19 +90,24 @@ describe("预检建议 → JSON Patch → 回灌 job（Web ↔ CLI ↔ AI 接力
     const job = buildJob(baseDraft());
     const before = precheckJob(job);
     const capacity = before.diagnostics.find((d) => d.code === "CAPACITY_INSUFFICIENT");
+
     expect(capacity).toBeDefined();
     expect(before.fatal).toBe(true);
+
     const suggestion = capacity!.suggestions[0]!;
+
     expect(suggestion.patch?.length).toBeGreaterThan(0);
 
     const fixed = applyJsonPatch(job, suggestion.patch!);
     const after = precheckJob(fixed);
+
     expect(after.diagnostics.some((d) => d.code === "CAPACITY_INSUFFICIENT")).toBe(false);
     expect(after.fatal).toBe(false);
   });
 
   it("排不出来时 plan() 不用异常表达失败，且不产出 entries", () => {
     const result = plan(buildJob(baseDraft()));
+
     expect(result.ok).toBe(false);
     expect(result.entries).toEqual([]);
     expect(result.diagnostics.some((d) => d.code === "CAPACITY_INSUFFICIENT")).toBe(true);
@@ -110,15 +120,22 @@ describe("预检建议 → JSON Patch → 回灌 job（Web ↔ CLI ↔ AI 接力
       { op: "replace", path: "/rooms/0/cols", value: 6 },
     ]);
     const result = plan(patched, { timeLimitMs: 5000 });
+
     expect(result.ok).toBe(true);
     expect(result.entries).toHaveLength(30);
+
     // 与导出前同样的安全闸门
     const report = validate(patched, result);
+
     expect(report.ok).toBe(true);
+
     // 每个座位号在考场内唯一，且结果按考场 → 座位号排序
     const seatKeys = result.entries.map((entry) => `${entry.roomId}:${entry.seatNo}`);
+
     expect(new Set(seatKeys).size).toBe(30);
+
     const sorted = [...result.entries].sort((a, b) => a.seatNo - b.seatNo);
+
     expect(result.entries).toEqual(sorted);
   });
 });
@@ -160,6 +177,7 @@ describe("job.json v2：选科 / 地点 / 专用考场 / 选择器都必须无�
 
   it("导出再导入逐字段相等（不丢 v2 字段）", () => {
     const roundTrip = parseJobText(serializeJob(v2));
+
     expect(roundTrip).toEqual(v2);
     expect(roundTrip.students[0]?.combination).toBe("物化政");
     expect(roundTrip.rooms[0]?.location).toBe("高二一班");
@@ -176,6 +194,7 @@ describe("job.json v2：选科 / 地点 / 专用考场 / 选择器都必须无�
   it("草稿往返同样不丢字段", () => {
     const draft = draftFromJob(v2);
     const rebuilt = buildJob(draft);
+
     expect(rebuilt.students).toEqual(v2.students);
     expect(rebuilt.rooms).toEqual(v2.rooms);
     expect(rebuilt.constraints).toEqual(v2.constraints);
@@ -190,6 +209,7 @@ describe("job.json v2：选科 / 地点 / 专用考场 / 选择器都必须无�
       constraints: [{ note: "无 id" }, { id: "C1", note: "占位" }, { note: "又一个无 id" }],
     });
     const ids = (parsed.constraints ?? []).map((c) => c.id);
+
     expect(new Set(ids).size).toBe(3);
     expect(ids).toEqual(["C1", "C1-2", "C3"]);
   });
@@ -200,8 +220,11 @@ describe("job.json v2：选科 / 地点 / 专用考场 / 选择器都必须无�
       rooms: [{ id: "R1", rows: 6, cols: 5 }],
       constraints: [{ id: "C1", note: "空的" }],
     });
+
     expect(parsed.constraints).toHaveLength(1);
+
     const pre = precheckJob(parsed);
+
     expect(pre.diagnostics.some((d) => d.code === "CONSTRAINT_NO_SELECTOR")).toBe(true);
   });
 });
@@ -241,6 +264,7 @@ describe("job.json v3：加座 / 放宽同班相邻 / 借考 / 显式时段必�
 
   it("导出 → 导入逐字段相等（含加座 / 放宽 / 借考 / 时段）", () => {
     const roundTrip = parseJobText(serializeJob(v3));
+
     expect(roundTrip).toEqual(v3);
     expect(roundTrip.students[0]?.subjectRoom).toEqual({ biology: "R18" });
     expect(roundTrip.rooms[0]?.extraFrontSeats).toEqual([2, 4]);
@@ -253,6 +277,7 @@ describe("job.json v3：加座 / 放宽同班相邻 / 借考 / 显式时段必�
   it("草稿往返同样不丢字段，且草稿与 job 不共享数组 / 对象", () => {
     const draft = draftFromJob(v3);
     const rebuilt = buildJob(draft);
+
     expect(rebuilt.students).toEqual(v3.students);
     expect(rebuilt.rooms).toEqual(v3.rooms);
     expect(rebuilt.options?.slots).toEqual(v3.options?.slots);
@@ -261,6 +286,7 @@ describe("job.json v3：加座 / 放宽同班相邻 / 借考 / 显式时段必�
     // 深拷贝：改草稿里的加座列 / 借考映射不会污染原 job
     draft.rooms[0]!.extraFrontSeats!.push(1);
     draft.students[0]!.subjectRoom!.biology = "R99";
+
     expect(v3.rooms[0]?.extraFrontSeats).toEqual([2, 4]);
     expect(v3.students[0]?.subjectRoom).toEqual({ biology: "R18" });
   });
@@ -268,7 +294,9 @@ describe("job.json v3：加座 / 放宽同班相邻 / 借考 / 显式时段必�
   it("默认 options 补齐 slots / forbiddenSameSlot（Required<PlanOptions> 的运行时兜底）", () => {
     expect(DEFAULT_OPTIONS.slots).toEqual([]);
     expect(DEFAULT_OPTIONS.forbiddenSameSlot).toEqual([]);
+
     const job = buildJob(createEmptyDraft());
+
     expect(job.options?.slots).toEqual([]);
     expect(job.options?.forbiddenSameSlot).toEqual([]);
   });
@@ -294,6 +322,7 @@ describe("job.json v3：加座 / 放宽同班相邻 / 借考 / 显式时段必�
         forbiddenSameSlot: [["chemistry"], ["biology", "physics", " "]],
       },
     });
+
     // 越界 / 重复 / 非整数加座被过滤，只剩 1..cols 内的两列并升序
     expect(parsed.rooms[0]?.extraFrontSeats).toEqual([2, 4]);
     // 0 / 小数不是合法的放宽取值，丢掉
@@ -311,6 +340,7 @@ describe("job.json v3：加座 / 放宽同班相邻 / 借考 / 显式时段必�
 
   it("slots / forbiddenSameSlot / subjectRoom 形状不对时抛中文错误", () => {
     const base = { students: [], rooms: [] };
+
     expect(() => parseJob({ ...base, options: { slots: "T1" } })).toThrow(/options\.slots/);
     expect(() => parseJob({ ...base, options: { forbiddenSameSlot: "x" } })).toThrow(
       /forbiddenSameSlot/,
@@ -351,6 +381,7 @@ describe("job.json v4：专属组合考场（RoomSpec.combination）必须无损
 
   it("导出 → 导入逐字段相等（combination 不丢，写法原样保留）", () => {
     const roundTrip = parseJobText(serializeJob(v4));
+
     expect(roundTrip).toEqual(v4);
     expect(roundTrip.rooms[0]?.combination).toBe("物化生");
     // 写法任意：core 归一，这里原样带回去
@@ -361,8 +392,11 @@ describe("job.json v4：专属组合考场（RoomSpec.combination）必须无损
   it("草稿往返不丢字段", () => {
     const draft = draftFromJob(v4);
     const rebuilt = buildJob(draft);
+
     expect(rebuilt.rooms).toEqual(v4.rooms);
+
     draft.rooms[0]!.combination = "政史地";
+
     expect(v4.rooms[0]?.combination).toBe("物化生");
   });
 
@@ -376,6 +410,7 @@ describe("job.json v4：专属组合考场（RoomSpec.combination）必须无损
         { id: "R4", rows: 7, cols: 6, combination: " 政史地 " },
       ],
     });
+
     expect(parsed.rooms.map((room) => room.combination)).toEqual([
       "物化生",
       undefined,

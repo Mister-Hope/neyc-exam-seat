@@ -247,6 +247,7 @@ describe("result store：多场次状态", () => {
     store.setAllResult(planAllFixture(), job);
 
     const byId = new Map(store.scheduleByStudent.map((item) => [item.studentId, item]));
+
     expect(byId.get("S1")!.distinctRooms).toBe(1);
     expect(byId.get("S2")!.distinctRooms).toBe(1);
     expect(byId.get("S3")!.distinctRooms).toBe(2);
@@ -286,6 +287,7 @@ describe("result store：多场次状态", () => {
   it("没有放宽 / 借考时透出空数组，兼容旧的结果快照", () => {
     const store = useResultStore();
     store.setAllResult(planAllFixture(), multiJob());
+
     expect(store.relaxedRoomIds).toEqual([]);
     expect(store.relaxedRoomNames).toEqual([]);
     expect(store.borrowings).toEqual([]);
@@ -297,6 +299,7 @@ describe("result store：多场次状态", () => {
     const all = planAllFixture();
     all.seatings[0]!.result.level = "orthogonal";
     store.setAllResult(all, multiJob());
+
     expect(store.isDegraded).toBe(true);
     expect(store.isRoomRelaxed).toBe(false);
   });
@@ -305,6 +308,7 @@ describe("result store：多场次状态", () => {
     const store = useResultStore();
     const job = multiJob();
     store.setAllResult(planAllFixture(), job);
+
     expect(store.hasMultiResult).toBe(true);
 
     const single = planResult(
@@ -338,10 +342,12 @@ describe("result store：多场次状态", () => {
     );
     store.setResult(single, job);
     store.setAllResult(planAllFixture(), job);
+
     expect(store.result).toBeNull();
     expect(store.hasMultiResult).toBe(true);
 
     store.setResult(single, job);
+
     expect(store.planAll).toBeNull();
     expect(store.hasMultiResult).toBe(false);
   });
@@ -391,8 +397,11 @@ describe("result store：多场次状态", () => {
     await nextTick();
 
     const raw = localStorage.getItem("exam-seat:result");
+
     expect(raw).not.toBeNull();
+
     const parsed = JSON.parse(raw!) as { mode?: string; planAll?: unknown; result?: unknown };
+
     expect(parsed.mode).toBe("all");
     expect(parsed.planAll).not.toBeNull();
     expect(parsed.result).toBeNull();
@@ -400,6 +409,7 @@ describe("result store：多场次状态", () => {
     // 重建 pinia 模拟刷新
     setActivePinia(createPinia());
     const restored = useResultStore();
+
     expect(restored.mode).toBe("all");
     expect(restored.hasMultiResult).toBe(true);
     expect(restored.slots).toHaveLength(7);

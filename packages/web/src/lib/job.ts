@@ -168,8 +168,8 @@ export function parseJobText(text: string): Job {
 
 export function parseJob(raw: unknown): Job {
   if (!isRecord(raw)) throw new Error("job.json 的顶层必须是一个 JSON 对象");
-  if (!Array.isArray(raw.students)) throw new Error("job.json 缺少 students 数组（学生名单）");
-  if (!Array.isArray(raw.rooms)) throw new Error("job.json 缺少 rooms 数组（考场列表）");
+  if (!Array.isArray(raw.students)) throw new TypeError("job.json 缺少 students 数组（学生名单）");
+  if (!Array.isArray(raw.rooms)) throw new TypeError("job.json 缺少 rooms 数组（考场列表）");
 
   const students: Student[] = raw.students.map((item, i) => {
     if (!isRecord(item)) throw new Error(`students[${i}] 必须是对象`);
@@ -229,7 +229,7 @@ export function parseJob(raw: unknown): Job {
 
   const constraints: Constraint[] = [];
   if (raw.constraints !== undefined) {
-    if (!Array.isArray(raw.constraints)) throw new Error("job.json 的 constraints 必须是数组");
+    if (!Array.isArray(raw.constraints)) throw new TypeError("job.json 的 constraints 必须是数组");
     const usedIds = new Set<string>();
     raw.constraints.forEach((item, i) => {
       if (!isRecord(item)) throw new Error(`constraints[${i}] 必须是对象`);
@@ -274,10 +274,10 @@ export function parseJob(raw: unknown): Job {
 /** 解析一个字符串数组字段；空数组与缺省都返回 undefined（不伪造空选择器）。 */
 function stringList(value: unknown, what: string): string[] | undefined {
   if (value == null) return undefined;
-  if (!Array.isArray(value)) throw new Error(`${what} 必须是数组`);
+  if (!Array.isArray(value)) throw new TypeError(`${what} 必须是数组`);
   const out: string[] = [];
   for (const item of value) {
-    if (typeof item !== "string") throw new Error(`${what} 的元素必须是字符串`);
+    if (typeof item !== "string") throw new TypeError(`${what} 的元素必须是字符串`);
     const text = item.trim();
     if (text.length > 0) out.push(text);
   }
@@ -302,7 +302,7 @@ function stringMap(value: unknown, what: string): Record<string, string> | undef
 /** 加座列（讲台侧）：只认 1..cols 内的整数，去重升序；非数组抛错，空 / 全非法返回 undefined。 */
 function normalizeExtraSeats(value: unknown, cols: number, what: string): number[] | undefined {
   if (value == null) return undefined;
-  if (!Array.isArray(value)) throw new Error(`${what} 必须是数组`);
+  if (!Array.isArray(value)) throw new TypeError(`${what} 必须是数组`);
   const seen = new Set<number>();
   for (const item of value) {
     if (typeof item === "number" && Number.isInteger(item) && item >= 1 && item <= cols) {
@@ -335,7 +335,7 @@ function readOptions(value: unknown): PlanOptions | undefined {
 }
 
 function readSlots(value: unknown): PlanSlotSpec[] {
-  if (!Array.isArray(value)) throw new Error("options.slots 必须是数组");
+  if (!Array.isArray(value)) throw new TypeError("options.slots 必须是数组");
   const out: PlanSlotSpec[] = [];
   for (const [index, item] of value.entries()) {
     if (!isRecord(item)) throw new Error(`options.slots[${index}] 必须是对象`);
@@ -352,10 +352,10 @@ function readSlots(value: unknown): PlanSlotSpec[] {
 }
 
 function readForbiddenSameSlot(value: unknown): string[][] {
-  if (!Array.isArray(value)) throw new Error("options.forbiddenSameSlot 必须是数组");
+  if (!Array.isArray(value)) throw new TypeError("options.forbiddenSameSlot 必须是数组");
   const out: string[][] = [];
   for (const [index, pair] of value.entries()) {
-    if (!Array.isArray(pair)) throw new Error(`options.forbiddenSameSlot[${index}] 必须是数组`);
+    if (!Array.isArray(pair)) throw new TypeError(`options.forbiddenSameSlot[${index}] 必须是数组`);
     const subjects = pair
       .filter((item): item is string => typeof item === "string")
       .map((item) => item.trim())
@@ -383,7 +383,7 @@ function readConstraintId(value: unknown, index: number, used: Set<string>): str
 
 function normalizeRefs(value: unknown, axis: "row" | "col"): (string | number)[] | undefined {
   if (value == null) return undefined;
-  if (!Array.isArray(value)) throw new Error(`constraints 里的 ${axis}s 必须是数组`);
+  if (!Array.isArray(value)) throw new TypeError(`constraints 里的 ${axis}s 必须是数组`);
   const allowed = axis === "row" ? ["first", "last"] : ["door", "window"];
   return value.map((ref) => {
     if (typeof ref === "number" && Number.isInteger(ref) && ref >= 1) return ref;

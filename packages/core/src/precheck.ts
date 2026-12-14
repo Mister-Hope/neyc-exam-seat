@@ -852,7 +852,8 @@ function outOfRangeSuggestions(
 ): Suggestion[] {
   const out: Suggestion[] = [];
   const at = indexOfConstraint(job, c.id);
-  void ci;
+  // oxlint-disable-next-line no-unused-expressions -- 参数保留在签名中以兼容既有调用方，定位改用 indexOfConstraint
+  ci;
   if (c.cols && c.cols.some((x) => typeof x === "number")) {
     out.push({
       id: `col-window-${c.id}`,
@@ -914,7 +915,8 @@ function oversaturatedSuggestions(
     label: "删掉这条限定",
     patch: [{ op: "remove", path: `/constraints/${at}` }],
   });
-  void ci;
+  // oxlint-disable-next-line no-unused-expressions -- 参数保留在签名中以兼容既有调用方，定位改用 indexOfConstraint
+  ci;
   return out;
 }
 

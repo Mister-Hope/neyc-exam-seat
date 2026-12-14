@@ -45,6 +45,7 @@ describe("求解兜底不得静默越域（task-61 / 违反限定的名单不可
   it("① 主复现（加座考场）：不再出现 CONSTRAINT_UNMET / ADJACENCY_CONFLICT，且 blocked 不可导出", () => {
     const job = trapJob([5]);
     const pre = precheckJob(job);
+
     expect(pre.fatal).toBe(false); // 预检仍然放行（它只保证"存在完美匹配"）
 
     const result = plan(job);
@@ -79,10 +80,12 @@ describe("求解兜底不得静默越域（task-61 / 违反限定的名单不可
     expect(result.entries.length).toBeGreaterThan(0);
     expect(result.entries.length).toBeLessThan(36);
     expect(result.diagnostics.some((diagnostic) => diagnostic.code === "SEARCH_FAILED")).toBe(true);
+
     // 独立校验给出的结构性证据（导出门禁据此拦下）
     const missing = result.diagnostics.filter(
       (diagnostic) => diagnostic.code === "ENTRY_MISSING_STUDENT",
     );
+
     expect(missing.length).toBeGreaterThan(0);
   });
 
@@ -142,6 +145,7 @@ describe("求解兜底不得静默越域（task-61 / 违反限定的名单不可
 
     // 严格：宁可不排也不越域 → 独立校验报缺人 → 不可交付
     const strictResult = plan(job("none"));
+
     expect(strictResult.entries.length).toBeLessThan(6);
     expect(strictResult.diagnostics.map((d) => d.code)).not.toContain("CONSTRAINT_UNMET");
     expect(strictResult.delivery).toBe("blocked");
@@ -149,6 +153,7 @@ describe("求解兜底不得静默越域（task-61 / 违反限定的名单不可
     // 显式 relax：用户要的是「违反最少并交付」→ 所有人都排上、违规如实标注、**可交付**
     // （限定过载在放宽模式下被软化成 warning，见 task-62 / F-1；严格模式下它仍是 error → blocked）
     const relaxed = plan(job("minConflicts"));
+
     expect(relaxed.entries).toHaveLength(6);
     expect(relaxed.diagnostics.map((d) => d.code)).toContain("CONSTRAINT_UNMET");
     expect(relaxed.entries.length).toBeGreaterThan(strictResult.entries.length);

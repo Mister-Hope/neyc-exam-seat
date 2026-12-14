@@ -68,6 +68,7 @@ describe("exam-seat roster --absent", () => {
       ]);
 
       expect(code).toBe(EXIT_OK);
+
       const payload = JSON.parse(captured.stdout()) as {
         students: { id: string; included?: boolean }[];
         absentCount: number;
@@ -80,6 +81,7 @@ describe("exam-seat roster --absent", () => {
         };
         issues: { level: string; message: string }[];
       };
+
       expect(payload.students.find((s) => s.id === "A2")!.included).toBe(false);
       expect(payload.students.find((s) => s.id === "A1")!.included).toBeUndefined();
       expect(payload.absentCount).toBe(1);
@@ -153,10 +155,12 @@ describe("exam-seat roster --absent", () => {
       ]);
 
       expect(code).toBe(EXIT_OK);
+
       const payload = JSON.parse(captured.stdout()) as {
         students: { id: string; included?: boolean }[];
         absent: { matchedCount: number };
       };
+
       expect(payload.students.find((s) => s.id === "A1")!.included).toBe(false);
       expect(payload.students.find((s) => s.id === "A2")!.included).toBeUndefined();
       expect(payload.absent.matchedCount).toBe(1);
@@ -207,11 +211,13 @@ describe("exam-seat roster --absent", () => {
       const code = await main(["node", "exam-seat", "--json", "roster", "--file", rosterPath]);
 
       expect(code).toBe(EXIT_OK);
+
       const payload = JSON.parse(captured.stdout()) as {
         mapping: { absent?: number };
         students: { id: string; included?: boolean }[];
         absentCount: number;
       };
+
       expect(payload.mapping.absent).toBe(3);
       expect(payload.students.map((s) => s.included === false)).toEqual([true, false, false]);
       expect(payload.absentCount).toBe(1);

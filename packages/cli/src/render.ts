@@ -80,7 +80,7 @@ export function renderNumbering(
     const plainDoorCol = doorSide === "right" ? cols : 1;
     plainLines.push("");
     plainLines.push(
-      `门在${doorSide === "right" ? "右" : "左"}侧，${"c" + plainDoorCol} 那一列就是靠门列（小号列）；` +
+      `门在${doorSide === "right" ? "右" : "左"}侧，c${plainDoorCol} 那一列就是靠门列（小号列）；` +
         `c${doorSide === "right" ? 1 : cols} 是靠窗列（大号列）。`,
     );
     return plainLines.join("\n");
@@ -120,7 +120,7 @@ export function renderNumbering(
   const doorCol = doorSide === "right" ? cols : 1;
   lines.push("");
   lines.push(
-    `门在${doorSide === "right" ? "右" : "左"}侧，${"c" + doorCol} 那一列就是靠门列（小号列）；` +
+    `门在${doorSide === "right" ? "右" : "左"}侧，c${doorCol} 那一列就是靠门列（小号列）；` +
       `c${doorSide === "right" ? 1 : cols} 是靠窗列（大号列）。`,
   );
   lines.push(`本考场含 ${extra.length} 个讲台侧加座（第 ${extra.join("、")} 列）。`);

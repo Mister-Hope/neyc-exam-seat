@@ -16,9 +16,9 @@ import path from "node:path";
  * - `filename` 先做 `path.basename` 归一，避免 `../` 之类把文件写到目录外面；
  * - `exists` 可注入，方便单测（默认 `existsSync`）。
  *
- * @param {string} dir 目标目录
- * @param {string} filename 原始文件名（可能带路径分隔符）
- * @param {(candidate: string) => boolean} [exists] 判断路径是否已存在
+ * @param {string} dir - 目标目录
+ * @param {string} filename - 原始文件名（可能带路径分隔符）
+ * @param {(candidate: string) => boolean} [exists] - 判断路径是否已存在
  * @returns {string} 第一个可用的绝对路径
  */
 export function nextAvailablePath(dir, filename, exists = existsSync) {

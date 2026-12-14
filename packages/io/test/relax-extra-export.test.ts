@@ -133,8 +133,11 @@ describe("座位表：讲台侧加座", () => {
         extraFrontSeats: EXTRA_ROOM.extraFrontSeats,
       })),
     );
+
     expect(sheets).toHaveLength(1);
+
     const sheet = sheets[0]!;
+
     expect(sheet.name).toBe("第一考场");
     // 第 0 行 = 加座行；加座 15 在第 2 列、30 在第 4 列
     expect(sheet.rows[0]![0]).toBe("加座");
@@ -163,6 +166,7 @@ describe("座位表：讲台侧加座", () => {
       })),
     );
     const sheet = sheets[0]!;
+
     expect(sheet.rows[0]![0]).toBe("第1排");
     expect(sheet.rows.some((row) => row[0] === "加座")).toBe(false);
     expect(sheet.rows[0]![1]).toBe(""); // 座位 2 在第 1 列第 2 排
@@ -173,9 +177,12 @@ describe("座位表：讲台侧加座", () => {
     const dir = mkdtempSync(nodePath.join(tmpdir(), "exam-seat-extra-"));
     try {
       const written = writePlanFiles(result, { outDir: dir, rooms: [EXTRA_ROOM] });
+
       expect(written.files.some((file) => file.endsWith("考场座位表.xlsx"))).toBe(true);
       expect(readdirSync(dir)).toContain("考场座位表.xlsx");
+
       const sheets = readWorkbook(readFileSync(nodePath.join(dir, "考场座位表.xlsx")));
+
       expect(sheets[0]!.rows[0]![0]).toBe("加座");
       expect(sheets[0]!.rows[0]![2]).toContain("丙");
     } finally {
@@ -257,6 +264,7 @@ const PLAN_ALL: PlanAllResult = {
 describe("监考表：放宽同班相邻 + 备注列", () => {
   it("第二行是「地点：… ｜ 考场人数：N」，放宽的考场补标注；第三行是具名表头", () => {
     const [sheet] = buildInvigilatorSheets(PLAN_ALL, undefined);
+
     expect(rowValues(sheet!.rows[0]!)[0]).toBe("第十八考场（生物）");
     expect(String(rowValues(sheet!.rows[1]!)[0])).toBe(
       "地点：生物实验室 ｜ 考场人数：2 ｜ 本考场已放宽同班相邻",
@@ -266,11 +274,13 @@ describe("监考表：放宽同班相邻 + 备注列", () => {
 
   it("不再出现「监考：…」那一行", () => {
     const [sheet] = buildInvigilatorSheets(PLAN_ALL, undefined);
+
     expect(JSON.stringify(sheetValues(sheet!))).not.toContain("监考");
   });
 
   it("单科房间里考满全场 → 备注留空（借考字样也不再出现，v3 只留科目）", () => {
     const [sheet] = buildInvigilatorSheets(PLAN_ALL, undefined);
+
     expect(sheet!.rows.slice(3).map((row) => rowValues(row))).toEqual([
       [1, "高三(1)班", "李雷", "B01", ""],
       [2, "高三(2)班", "某生", "B02", ""],
@@ -281,6 +291,7 @@ describe("监考表：放宽同班相邻 + 备注列", () => {
   it("拿不到该生时刻表时不写备注，也不输出 undefined", () => {
     const noSchedule: PlanAllResult = { ...PLAN_ALL, byStudent: [] };
     const [sheet] = buildInvigilatorSheets(noSchedule, undefined);
+
     expect(rowValues(sheet!.rows.slice(3)[1]!)[4]).toBe("");
     expect(JSON.stringify(sheetValues(sheet!))).not.toContain("undefined");
   });
@@ -293,6 +304,7 @@ describe("监考表：放宽同班相邻 + 备注列", () => {
       borrowings: [],
     };
     const [sheet] = buildInvigilatorSheets(plain, undefined);
+
     expect(String(rowValues(sheet!.rows[1]!)[0])).toBe("地点：生物实验室 ｜ 考场人数：2");
     expect(sheet!.rows.slice(3).map((row) => rowValues(row))).toEqual([
       [1, "高三(1)班", "李雷", "B01", ""],
@@ -308,6 +320,7 @@ describe("监考表：放宽同班相邻 + 备注列", () => {
     const [sheet] = buildInvigilatorSheets(noLocation, [
       { id: "R18", name: "第十八考场（生物）", rows: 6, cols: 5, location: "生物实验室二" },
     ]);
+
     expect(String(rowValues(sheet!.rows[1]!)[0])).toBe(
       "地点：生物实验室二 ｜ 考场人数：2 ｜ 本考场已放宽同班相邻",
     );
@@ -315,8 +328,11 @@ describe("监考表：放宽同班相邻 + 备注列", () => {
 
   it("导出成工作簿后仍能读回标注（这张表没有备注）", () => {
     const bytes = buildInvigilatorWorkbook(PLAN_ALL, undefined);
+
     expect(readWorkbook(bytes).map((sheet) => sheet.name)).toContain("第十八考场（生物）");
+
     const aoa = readAoa(bytes, "第十八考场（生物）");
+
     expect(aoa[2]).toEqual(["座位号", "班级", "姓名", "准考证号", "备注"]);
     expect(aoa[4]![4]).toBe("");
     expect(aoa[0]![0]).toBe("第十八考场（生物）");

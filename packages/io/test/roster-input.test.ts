@@ -46,6 +46,7 @@ describe("表头识别（宽松）", () => {
         ["20240101", "张三", "高三(1)班"],
       ]),
     );
+
     expect(result.mapping).toMatchObject({ id: 0, name: 1, className: 2 });
     expect(result.students).toEqual([{ id: "20240101", name: "张三", className: "高三(1)班" }]);
   });
@@ -57,17 +58,20 @@ describe("表头识别（宽松）", () => {
         ["A001", "李四", "高三(2)班"],
       ]),
     );
+
     expect(result.mapping).toMatchObject({ id: 0, name: 1, className: 2 });
     expect(result.students).toEqual([{ id: "A001", name: "李四", className: "高三(2)班" }]);
   });
 
   it("全角 ASCII 也认得（ｓｔｕｄｅｎｔｉｄ / Ｃｌａｓｓ）", () => {
     const { mapping } = suggestMapping(["ｓｔｕｄｅｎｔｉｄ", "姓名", "Ｃｌａｓｓ"]);
+
     expect(mapping).toMatchObject({ id: 0, name: 1, className: 2 });
   });
 
   it("「班主任」不会被当成班级列，班级取真正的「班」列", () => {
     const { mapping, missing } = suggestMapping(["班主任", "班", "姓名", "学号"]);
+
     expect(missing).toEqual([]);
     expect(mapping).toMatchObject({ className: 1, name: 2, id: 3 });
     expect(mapping.className).not.toBe(0);
@@ -75,16 +79,19 @@ describe("表头识别（宽松）", () => {
 
   it("「班主任」+「班级」并存时，班级仍取「班级」列", () => {
     const { mapping } = suggestMapping(["班主任", "班级", "考证号", "姓 名"]);
+
     expect(mapping).toMatchObject({ className: 1, id: 2, name: 3 });
   });
 
   it("先全等再包含：「姓名（必填）」与「姓名」并存时取全等的「姓名」列", () => {
     const { mapping } = suggestMapping(["姓名（必填）", "姓名", "班级", "学号"]);
+
     expect(mapping.name).toBe(1);
   });
 
   it("同一列只能被一个字段占用（缺考列不抢学号列）", () => {
     const { mapping } = suggestMapping(["准考证号", "姓名", "班级", "缺考"]);
+
     expect(mapping).toEqual({ id: 0, name: 1, className: 2, absent: 3 });
     expect(new Set(Object.values(mapping)).size).toBe(4);
   });
@@ -120,11 +127,14 @@ describe("名单里的「缺考」列", () => {
     });
 
     const result = readRoster(makeXlsx(rows));
+
     expect(result.mapping.absent).toBe(3);
     expect(result.stats).toMatchObject({ total: absentValues.length, absent: 2 });
+
     for (const [index, value] of absentValues.entries()) {
       const student = result.students[index]!;
       const shouldBeAbsent = value === "是" || value === "病假";
+
       expect(student.included === false, `「${value}」应${shouldBeAbsent ? "" : "不"}缺席`).toBe(
         shouldBeAbsent,
       );
@@ -168,6 +178,7 @@ describe("名单里的「缺考」列", () => {
         className: 2,
       },
     );
+
     expect(stats).toEqual({ total: 1, absent: 0 });
     expect(students).toEqual([{ id: "A1", name: "张三", className: "高三(1)班" }]);
   });
@@ -176,6 +187,7 @@ describe("名单里的「缺考」列", () => {
 describe("readAbsentKeys：单独的缺考名单", () => {
   it("有准考证号列 → 按 id 出键", () => {
     const { keys, issues } = readAbsentKeys(firstSheet([["准考证号"], ["A1"], ["A2"]]));
+
     expect(issues).toEqual([]);
     expect(keys).toEqual([
       { row: 2, id: "A1" },
@@ -191,6 +203,7 @@ describe("readAbsentKeys：单独的缺考名单", () => {
         ["李四", "高三(2)班"],
       ]),
     );
+
     expect(issues).toEqual([]);
     expect(keys).toEqual([
       { row: 2, name: "张三", className: "高三(1)班" },
@@ -205,11 +218,13 @@ describe("readAbsentKeys：单独的缺考名单", () => {
         ["", "张三", "高三(1)班"],
       ]),
     );
+
     expect(keys).toEqual([{ row: 2, name: "张三", className: "高三(1)班" }]);
   });
 
   it("缺「班级」列且没有 id 列 → error issue 说明缺哪列", () => {
     const { keys, issues } = readAbsentKeys(firstSheet([["姓名"], ["张三"]]));
+
     expect(keys).toEqual([]);
     expect(issues).toHaveLength(1);
     expect(issues[0]!.level).toBe("error");
@@ -224,6 +239,7 @@ describe("readAbsentKeys：单独的缺考名单", () => {
         ["1", "2"],
       ]),
     );
+
     expect(keys).toEqual([]);
     expect(issues[0]!.level).toBe("error");
     expect(issues[0]!.message).toContain("姓名 + 班级");
@@ -239,6 +255,7 @@ describe("readAbsentKeys：单独的缺考名单", () => {
         ["A4", "赵六", "高三(1)班", "病假"],
       ]),
     );
+
     expect(issues).toEqual([]);
     expect(keys).toEqual([
       { row: 2, id: "A1" },
@@ -254,6 +271,7 @@ describe("readAbsentKeys：单独的缺考名单", () => {
         ["A2", "李四"],
       ]),
     );
+
     expect(keys).toEqual([{ row: 3, id: "A2" }]);
     expect(issues).toHaveLength(1);
     expect(issues[0]!.level).toBe("warning");
@@ -273,6 +291,7 @@ describe("applyAbsentKeys：匹配、未匹配与不可变性", () => {
       { row: 2, id: " Ａ１ " },
       { row: 3, name: " 李　四 ", className: "高三(2)班" },
     ]);
+
     expect(applied.matched).toEqual(["A1", "A2"]);
     expect(applied.unmatched).toEqual([]);
     expect(applied.issues).toEqual([]);
@@ -284,12 +303,14 @@ describe("applyAbsentKeys：匹配、未匹配与不可变性", () => {
       { row: 5, id: "ZZZ" },
       { row: 6, name: "王五", className: "高三(9)班" },
     ]);
+
     expect(applied.matched).toEqual([]);
     expect(applied.unmatched).toHaveLength(2);
     expect(applied.issues).toHaveLength(2);
     expect(applied.students.every((student) => student.included === undefined)).toBe(true);
 
     const first = applied.issues[0]!;
+
     expect(first.level).toBe("warning");
     expect(first.row).toBe(5);
     expect(first.message).toContain("第 5 行");
@@ -302,12 +323,14 @@ describe("applyAbsentKeys：匹配、未匹配与不可变性", () => {
       { row: 2, id: "A1" },
       { row: 3, id: " A1 " },
     ]);
+
     expect(applied.matched).toEqual(["A1"]);
     expect(applied.students[0]!.included).toBe(false);
   });
 
   it("不修改原数组与原对象", () => {
     const applied = applyAbsentKeys(students, [{ row: 2, id: "A1" }]);
+
     expect(applied.students).not.toBe(students);
     expect(applied.students[0]).not.toBe(students[0]);
     expect(students[0]!.included).toBeUndefined();
@@ -321,6 +344,7 @@ describe("applyAbsentKeys：匹配、未匹配与不可变性", () => {
       { id: "A2", name: "李四", className: "高三(2)班" },
     ];
     const applied = applyAbsentKeys(withColumn, [{ row: 2, id: "A1" }]);
+
     expect(applied.matched).toEqual(["A1"]);
     expect(applied.students[0]!.included).toBe(false);
     expect(withColumn[0]!.included).toBe(false); // 原对象本来就 false
@@ -345,6 +369,7 @@ describe("readRosterFile：主名单 + 缺考名单文件", () => {
       writeFileSync(absentPath, makeXlsx([["准考证号"], ["A2"], ["A9"]]));
 
       const result = readRosterFile(rosterPath, { absentFile: absentPath });
+
       expect(result.students.map((s) => s.id)).toEqual(["A1", "A2", "A3"]);
       expect(result.students.find((s) => s.id === "A2")!.included).toBe(false);
       expect(result.students.find((s) => s.id === "A1")!.included).toBeUndefined();
@@ -380,6 +405,7 @@ describe("readRosterFile：主名单 + 缺考名单文件", () => {
       );
 
       const result = readRosterFile(rosterPath, { absentFile: absentPath });
+
       expect(result.absent!.matched).toEqual(["A2"]);
       expect(result.absent!.unmatched).toEqual([]);
       expect(result.students.find((s) => s.id === "A2")!.included).toBe(false);
@@ -408,6 +434,7 @@ describe("readRosterFile：主名单 + 缺考名单文件", () => {
       );
 
       const result = readRosterFile(rosterPath, { absentFile: absentPath });
+
       expect(result.absent!.matched).toEqual(["A1"]);
       expect(result.students.find((s) => s.id === "A1")!.included).toBe(false);
       expect(result.students.find((s) => s.id === "A2")!.included).toBeUndefined();
@@ -428,6 +455,7 @@ describe("readRosterFile：主名单 + 缺考名单文件", () => {
       writeFileSync(absentPath, makeXlsx([["姓名"], ["张三"]]));
 
       const result = readRosterFile(rosterPath, { absentFile: absentPath });
+
       expect(result.absent!.issues[0]!.level).toBe("error");
       expect(result.absent!.matched).toEqual([]);
       expect(result.students[0]!.included).toBeUndefined();
@@ -457,6 +485,7 @@ describe("readRosterFile：主名单 + 缺考名单文件", () => {
       );
 
       const result = readRosterFile(rosterPath, { absentFile: absentPath });
+
       expect(result.students.map((s) => s.included === false)).toEqual([true, false, true]);
       expect(result.stats.absent).toBe(1);
       expect(result.absent!.matched).toEqual(["A1", "A3"]);

@@ -454,6 +454,7 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     await settle();
 
     const text = container.textContent ?? "";
+
     expect(text).toContain("多场次总览");
     expect(text).toContain("时段 → 考场 + 座位");
     expect(text).toContain("座位方案概览");
@@ -477,6 +478,7 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     const headers = [...container.querySelectorAll(".vt-stub .vt-row")].map(
       (row) => row.textContent ?? "",
     );
+
     expect(headers).toHaveLength(3);
     expect(container.querySelectorAll(".vt-stub .vt-row")[0]?.textContent).toBe(
       "高三(1)班张伟S1物化生第三考场 · 1号第三考场 · 1号第三考场 · 1号",
@@ -486,20 +488,24 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
   it("搜索「某人坐哪」只保留匹配行，数据仍是 store 全量", async () => {
     const container = mountMulti();
     await settle();
+
     expect(container.querySelectorAll(".vt-stub .vt-row")).toHaveLength(3);
 
     await typeInto(searchInput(container, true), "李娜");
+
     expect(container.querySelectorAll(".vt-stub .vt-row")).toHaveLength(1);
     expect(container.textContent).toContain("李娜");
     expect(container.textContent).not.toContain("张伟");
 
     await typeInto(searchInput(container, true), "第三考场");
+
     expect(container.querySelectorAll(".vt-stub .vt-row")).toHaveLength(3);
   });
 
   it("空置考场被点名列出，一键移除会同时改考场 store 与结果", async () => {
     const container = mountMulti();
     await settle();
+
     expect(container.textContent).toContain("第九十九考场");
 
     const confirmSpy = mocks.confirmAction;
@@ -507,7 +513,9 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     await settle();
 
     expect(confirmSpy).toHaveBeenCalledTimes(1);
+
     const options = confirmSpy.mock.calls[0]?.[0] as { title?: string; description?: string };
+
     expect(options.title).toBe("移除空置考场");
     expect(options.description).toContain("第九十九考场");
     expect(options.description).toContain("移除后这份结果就作废了");
@@ -521,6 +529,7 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     await settle();
 
     const text = container.textContent ?? "";
+
     expect(text).toContain("借考与放宽");
     expect(text).toContain("1 个考场已放宽同班相邻：第三考场");
     expect(text).toContain("已放宽");
@@ -577,10 +586,12 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     await nextTick();
 
     expect(mocks.buildInvigilatorWorkbook).toHaveBeenCalledTimes(1);
+
     const [passedResult, passedRooms] = mocks.buildInvigilatorWorkbook.mock.calls[0] as [
       PlanAllResult,
       RoomSpec[],
     ];
+
     expect(passedResult).toBe(planAll);
     // job 是 computed 每次新生成的对象，这里比内容
     expect(passedRooms).toStrictEqual(job.value.rooms);
@@ -612,7 +623,9 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     );
     expect(mocks.buildXlsx).toHaveBeenCalledTimes(2);
     expect(mocks.buildZip).toHaveBeenCalledTimes(1);
+
     const [files] = mocks.buildZip.mock.calls[0]!;
+
     expect(files.map((file) => file.name)).toEqual(["高三(1)班.xlsx", "高三(7)班.xlsx"]);
     expect(mocks.downloadBytes).toHaveBeenCalledWith(
       mocks.buildZip.mock.results[0]?.value,
@@ -636,7 +649,9 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
 
     expect(mocks.buildInvigilatorSheets).toHaveBeenCalledWith(planAll, job.value.rooms);
     expect(mocks.buildXlsx).toHaveBeenCalledTimes(2);
+
     const [files] = mocks.buildZip.mock.calls[0]!;
+
     expect(files.map((file) => file.name)).toEqual([
       "第三考场（语数外物化）.xlsx",
       "第二十考场（政治）.xlsx",
@@ -677,6 +692,7 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     await settle();
 
     const text = container.textContent ?? "";
+
     expect(text).toContain("结果名单");
     expect(text).toContain("校验报告");
     expect(text).toContain("座位网格预览");
@@ -691,6 +707,7 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     const { container } = mountSingle();
     await settle();
     await typeInto(searchInput(container, false), "李娜");
+
     expect(container.querySelectorAll(".vt-stub .vt-row")).toHaveLength(1);
     expect(container.textContent).toContain("李娜");
     expect(container.textContent).not.toContain("张伟");
@@ -699,6 +716,7 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
   it("单场指纹过期提示只在旧配置结果上出现", async () => {
     const { container } = mountSingle("stale-fingerprint");
     await settle();
+
     expect(container.textContent).toContain("当前配置已经改过");
   });
 
@@ -709,6 +727,7 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     await nextTick();
 
     const { result } = useResultStore();
+
     expect(mocks.buildPlanWorkbook).toHaveBeenCalledWith(result, "考场排布");
     expect(mocks.downloadBytes).toHaveBeenCalledWith(
       expect.any(Uint8Array),
@@ -724,10 +743,12 @@ describe("第 ⑥ 步结果页：多场次 / 单场", () => {
     await nextTick();
 
     expect(mocks.buildRoomSheets).toHaveBeenCalledTimes(1);
+
     const [passedResult, layout] = mocks.buildRoomSheets.mock.calls[0] as [
       PlanResult,
       (roomId: string) => { rows: number; cols: number; name: string; extraFrontSeats?: number[] },
     ];
+
     expect(passedResult).toBe(useResultStore().result);
     expect(layout("R3")).toEqual({ rows: 6, cols: 7, name: "第三考场" });
     expect(mocks.downloadBytes).toHaveBeenCalledWith(

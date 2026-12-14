@@ -22,6 +22,7 @@ describe("选科文本解析", () => {
 
   it("全名、顿号、空格写法都等价", () => {
     const expected = ["physics", "chemistry", "politics"];
+
     expect(parseCombination("物理化学政治").subjects).toEqual(expected);
     expect(parseCombination("物理、化学、政治").subjects).toEqual(expected);
     expect(parseCombination("物理 化学 政治").subjects).toEqual(expected);
@@ -40,6 +41,7 @@ describe("选科文本解析", () => {
 
   it("认不出的字会被报出来，而不是静默丢掉", () => {
     const parsed = parseCombination("物化政X");
+
     expect(parsed.subjects).toEqual(["physics", "chemistry", "politics"]);
     expect(parsed.unknown).toEqual(["X"]);
   });
@@ -121,23 +123,27 @@ function idsOf(job: Job, constraint: Constraint): string[] {
 describe("限定选择器", () => {
   it("按选科组合选人", () => {
     const job = selectionJob();
+
     expect(idsOf(job, { id: "c", combinations: ["物化政"] })).toEqual(["S2", "S5"]);
     expect(idsOf(job, { id: "c", combinations: ["物化生"] })).toEqual(["S1"]);
   });
 
   it("组合写法不同也能匹配上（内部会规范化）", () => {
     const job = selectionJob();
+
     expect(idsOf(job, { id: "c", combinations: ["物理化学政治"] })).toEqual(["S2", "S5"]);
     expect(idsOf(job, { id: "c", combinations: ["政治历史地理"] })).toEqual(["S4"]);
   });
 
   it("按班级选人", () => {
     const job = selectionJob();
+
     expect(idsOf(job, { id: "c", classes: ["高三(1)班"] })).toEqual(["S1", "S2"]);
   });
 
   it("按所选科目选人：政治 = 政史地 + 物化政", () => {
     const job = selectionJob();
+
     expect(idsOf(job, { id: "c", subjects: ["politics"] })).toEqual(["S2", "S4", "S5"]);
     // 化学 = 三种理科组合
     expect(idsOf(job, { id: "c", subjects: ["chemistry"] })).toEqual(["S1", "S2", "S3", "S5"]);
@@ -149,6 +155,7 @@ describe("限定选择器", () => {
 
   it("多个选择器取并集", () => {
     const job = selectionJob();
+
     expect(idsOf(job, { id: "c", combinations: ["物化生"], classes: ["高三(2)班"] })).toEqual([
       "S1",
       "S3",
@@ -158,6 +165,7 @@ describe("限定选择器", () => {
 
   it("按学号点名仍然可用", () => {
     const job = selectionJob();
+
     expect(idsOf(job, { id: "c", studentIds: ["S3", "S1"] })).toEqual(["S1", "S3"]);
   });
 });
@@ -168,6 +176,7 @@ describe("选择器接进预检", () => {
       constraints: [{ id: "empty", note: "空限定", roomId: "R1" }],
     });
     const out = precheckJob(job);
+
     expect(out.fatal).toBe(true);
     expect(out.diagnostics.some((d) => d.code === "CONSTRAINT_NO_SELECTOR")).toBe(true);
   });
@@ -184,7 +193,9 @@ describe("选择器接进预检", () => {
       ],
     });
     const result = plan(job);
+
     expect(result.ok).toBe(true);
+
     for (const id of ["S2", "S5"]) {
       expect(result.entries.find((e) => e.studentId === id)!.roomId).toBe("R3");
     }
@@ -200,8 +211,11 @@ describe("选择器接进预检", () => {
       constraints: [{ id: "all", note: "所有人", classes: ["高三(1)班"], roomId: "R1" }],
     });
     const out = precheckJob(job);
+
     expect(out.fatal).toBe(true);
+
     const diag = out.diagnostics.find((d) => d.code === "CONSTRAINT_OVERSATURATED")!;
+
     expect(diag).toBeDefined();
     expect(diag.message).toContain("命中了 2 名学生");
   });
@@ -224,6 +238,7 @@ describe("选科是可选的", () => {
       constraints: [{ id: "c1", studentIds: ["S1-1"], rows: ["first"] }],
     };
     const result = plan(job);
+
     expect(result.ok).toBe(true);
     expect(result.entries.find((e) => e.studentId === "S1-1")!.row).toBe(1);
   });

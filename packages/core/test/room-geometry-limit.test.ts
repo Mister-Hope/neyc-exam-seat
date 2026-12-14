@@ -32,6 +32,7 @@ describe("考场尺寸上限：畸形 job 不许把进程/标签页打死（task
 
       // 纯函数：不分配任何内存，最稳的回归断言
       const diagnostics = validateRoomGeometry(job([huge]));
+
       expect(diagnostics).toHaveLength(1);
       expect(diagnostics[0]!.code).toBe("INVALID_ROOM_SIZE");
       expect(diagnostics[0]!.message).toContain("999999 排 × 5 列");
@@ -40,10 +41,12 @@ describe("考场尺寸上限：畸形 job 不许把进程/标签页打死（task
 
       // 端到端：`compileModel` 里的防线保证不会 OOM（否则这条断言跑不到）
       const pre = precheckJob(job([huge]));
+
       expect(pre.fatal).toBe(true);
       expect(pre.diagnostics.some((d) => d.code === "INVALID_ROOM_SIZE")).toBe(true);
 
       const result = plan(job([huge]));
+
       expect(result.delivery).toBe("blocked");
       expect(blocksListExport(result)).toBe(true);
       expect(result.entries).toHaveLength(0);
@@ -52,14 +55,17 @@ describe("考场尺寸上限：畸形 job 不许把进程/标签页打死（task
 
   it("② 边界：100 × 100（正好 10000 座）允许，101 × 100 报错", () => {
     const atLimit = validateRoomGeometry(job([{ id: "R1", rows: 100, cols: 100 }]));
+
     expect(atLimit).toHaveLength(0);
 
     const over = validateRoomGeometry(job([{ id: "R1", name: "第1考场", rows: 101, cols: 100 }]));
+
     expect(over).toHaveLength(1);
     expect(over[0]!.message).toContain(`超过单考场上限 ${MAX_ROOM_SEATS} 座`);
 
     // 单边上限：列数超限但「座位数」看起来不大（1 × 1001）
     const wide = validateRoomGeometry(job([{ id: "R1", name: "第1考场", rows: 1, cols: 1001 }]));
+
     expect(wide).toHaveLength(1);
     expect(wide[0]!.message).toContain("单边超过上限");
   });
@@ -72,6 +78,7 @@ describe("考场尺寸上限：畸形 job 不许把进程/标签页打死（task
       cols: 100,
     }));
     const diagnostics = validateRoomGeometry(job(rooms));
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]!.message).toContain(`超过全部考场上限 ${MAX_TOTAL_SEATS} 座`);
   });
@@ -84,6 +91,7 @@ describe("考场尺寸上限：畸形 job 不许把进程/标签页打死（task
       { id: "R1", rows: -1, cols: 5 },
     ] as unknown as RoomSpec[]) {
       const diagnostics = validateRoomGeometry(job([room]));
+
       expect(diagnostics.map((d) => d.code)).toEqual(["INVALID_ROOM_SIZE"]);
       expect(diagnostics[0]!.message).toContain("行列数不合法");
     }
@@ -151,6 +159,7 @@ describe("学生必须有学号（task-67 第 2 条）", () => {
 
   it("④ 学号齐全的正常名单不受影响", () => {
     const pre = precheckJob({ jobVersion: 2, students: students(12), rooms: [room] });
+
     expect(pre.diagnostics.some((d) => d.code === "STUDENT_MISSING_ID")).toBe(false);
     expect(pre.fatal).toBe(false);
   });

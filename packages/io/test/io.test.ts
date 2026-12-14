@@ -34,9 +34,12 @@ const ROSTER = [
 describe("名单导入", () => {
   it("自动认出 学号 / 姓名 / 班级 三列；性别列不再解析", () => {
     const sheets = readWorkbook(makeXlsx(ROSTER));
+
     expect(sheets).toHaveLength(1);
     expect(sheets[0]!.headers).toEqual(["学号", "姓名", "班级", "性别"]);
+
     const { mapping, missing } = suggestMapping(sheets[0]!.headers);
+
     expect(missing).toEqual([]);
     expect(mapping).toMatchObject({ id: 0, name: 1, className: 2 });
     expect(mapping).not.toHaveProperty("gender");
@@ -45,6 +48,7 @@ describe("名单导入", () => {
 
   it("一站式读出学生名单：性别 / 备注列都不会进学生对象", () => {
     const result = readRoster(makeXlsx(ROSTER));
+
     expect(result.sheetName).toBe("Sheet1");
     expect(result.students).toHaveLength(3);
     // 严格相等：多出 gender / meta 字段都会失败
@@ -65,6 +69,7 @@ describe("名单导入", () => {
         ["A1", "张三", "高三(1)班", "听力免考"],
       ]),
     );
+
     expect(result.students[0]).toEqual({ id: "A1", name: "张三", className: "高三(1)班" });
     expect(result.students[0]).not.toHaveProperty("meta");
   });
@@ -75,6 +80,7 @@ describe("名单导入", () => {
       ["A001", "赵六", "高三(3)班"],
     ]);
     const result = readRoster(bytes);
+
     expect(result.students).toEqual([{ id: "A001", name: "赵六", className: "高三(3)班" }]);
   });
 
@@ -83,6 +89,7 @@ describe("名单导入", () => {
       ["甲", "乙", "丙"],
       ["1", "2", "3"],
     ]);
+
     expect(() => readRoster(bytes)).toThrow(/认不出这些列/);
   });
 
@@ -95,6 +102,7 @@ describe("名单导入", () => {
       ]),
     )[0]!;
     const { students, issues } = parseRoster(sheet, { id: 0, name: 1, className: 2 });
+
     expect(students).toHaveLength(1);
     expect(issues.some((i) => i.level === "error" && i.row === 3)).toBe(true);
   });
@@ -105,6 +113,7 @@ describe("名单导入", () => {
       [20240101, "张三", "高三(1)班"],
     ]);
     const result = readRoster(bytes);
+
     expect(result.students[0]!.id).toBe("20240101");
   });
 });
@@ -164,14 +173,17 @@ describe("结果导出", () => {
   it("导出的工作簿有三张表，且名单内容能读回来", () => {
     const bytes = buildPlanWorkbook(FAKE_RESULT);
     const sheets = readWorkbook(bytes);
+
     expect(sheets.map((s) => s.name)).toEqual(["考场安排名单", "按班级", "校验报告"]);
 
     const main = sheets[0]!;
+
     expect(main.headers).toEqual(["考场", "座位号", "学号", "姓名", "班级"]);
     expect(main.rows[0]).toEqual(["第1考场", "1", "20240101", "张三", "高三(1)班"]);
     expect(main.rows[1]).toEqual(["第1考场", "2", "20240201", "王五", "高三(2)班"]);
 
     const report = sheets[2]!;
+
     expect(report.rows.some((r) => r[0] === "是否完美" && r[1] === "是")).toBe(true);
   });
 });
@@ -186,6 +198,7 @@ describe("空结果导出（预检没过、一个座位都没排时）", () => {
 
   it("名单工作簿照常出三张表，不抛异常", () => {
     const sheets = readWorkbook(buildPlanWorkbook(empty));
+
     expect(sheets.map((s) => s.name)).toEqual(["考场安排名单", "按班级", "校验报告"]);
     expect(sheets[0]!.rows).toHaveLength(0);
   });
@@ -193,6 +206,7 @@ describe("空结果导出（预检没过、一个座位都没排时）", () => {
   it("座位表在零安排时给一张占位表，而不是让 SheetJS 抛「Workbook is empty」", () => {
     const bytes = buildRoomSheets(empty, () => ({ rows: 6, cols: 5, name: "第1考场" }));
     const sheets = readWorkbook(bytes);
+
     expect(sheets).toHaveLength(1);
     expect(sheets[0]!.name).toBe("无安排");
   });
@@ -200,6 +214,7 @@ describe("空结果导出（预检没过、一个座位都没排时）", () => {
   it("有安排时仍然逐考场出表", () => {
     const bytes = buildRoomSheets(FAKE_RESULT, () => ({ rows: 6, cols: 5, name: "第1考场" }));
     const sheets = readWorkbook(bytes);
+
     expect(sheets).toHaveLength(1);
     expect(sheets[0]!.name).toBe("第1考场");
   });
@@ -212,6 +227,7 @@ describe("空结果导出（预检没过、一个座位都没排时）", () => {
         rooms: [{ id: "R1", rows: 6, cols: 5 }],
       });
       const files = readdirSync(dir);
+
       expect(written.files.length).toBeGreaterThan(0);
       expect(files).toContain("考场安排名单.xlsx");
       expect(files).toContain("plan.json");

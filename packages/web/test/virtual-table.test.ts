@@ -93,16 +93,19 @@ describe("virtualTable 虚拟滚动", () => {
     await flush();
 
     const rendered = renderedRows(host);
+
     expect(rendered).toBeGreaterThan(0);
     // 可视 10 行 + 前后 overscan；离 1000 差两个数量级
     expect(rendered).toBeLessThan(50);
     expect(firstRowText(host)).toContain("S0001");
+
     app.unmount();
   });
 
   it("滚动后渲染窗口跟着移动（不是只画第一屏）", async () => {
     const { app, host } = mountVirtualTable(makeRows(1000));
     await flush();
+
     expect(firstRowText(host)).toContain("S0001");
 
     scrollTo(host, 44 * 500);
@@ -112,6 +115,7 @@ describe("virtualTable 虚拟滚动", () => {
     // 窗口移动到 500 号附近，第一行不再是 S0001
     expect(firstRowText(host)).not.toContain("S0001");
     expect(host.textContent).toContain("S0501");
+
     app.unmount();
   });
 
@@ -121,14 +125,18 @@ describe("virtualTable 虚拟滚动", () => {
 
     const rendered = renderedRows(host);
     const checkbox = host.querySelector<HTMLElement>(".vt-select-all");
+
     expect(checkbox).not.toBeNull();
+
     checkbox!.click();
     await flush();
 
     const keys = emitted.at(-1);
+
     expect(keys).toHaveLength(1000);
     // 漏人检查：真正渲染的行只有十几行，选中的必须是全量
     expect(keys!.length).toBeGreaterThan(rendered * 10);
+
     app.unmount();
   });
 
@@ -138,11 +146,14 @@ describe("virtualTable 虚拟滚动", () => {
 
     selected.value = rows.value.slice(0, 3).map((row) => row.id);
     await flush();
+
     expect(host.querySelector(".vt-select-all")?.getAttribute("aria-checked")).toBe("mixed");
 
     selected.value = rows.value.map((row) => row.id);
     await flush();
+
     expect(host.querySelector(".vt-select-all")?.getAttribute("aria-checked")).toBe("true");
+
     app.unmount();
   });
 
@@ -152,12 +163,15 @@ describe("virtualTable 虚拟滚动", () => {
 
     host.querySelector<HTMLElement>(".vt-row-checkbox")!.click();
     await flush();
+
     expect(emitted.at(-1)).toEqual(["S0001"]);
     expect(selected.value).toEqual(["S0001"]);
 
     host.querySelector<HTMLElement>(".vt-row-checkbox")!.click();
     await flush();
+
     expect(emitted.at(-1)).toEqual([]);
+
     app.unmount();
   });
 
@@ -175,6 +189,7 @@ describe("virtualTable 虚拟滚动", () => {
     // S0009 是高三(9)班，已不在当前 rows 里
     expect(emitted.at(-1)).toEqual(["S0001"]);
     expect(host.querySelector(".vt-row-checkbox")).not.toBeNull();
+
     app.unmount();
   });
 
@@ -186,11 +201,14 @@ describe("virtualTable 虚拟滚动", () => {
     rows.value = all.filter((row) => row.className === "高三(1)班");
     await flush();
     const filtered = rows.value.length;
+
     expect(filtered).toBeGreaterThan(0);
 
     host.querySelector<HTMLElement>(".vt-select-all")!.click();
     await flush();
+
     expect(emitted.at(-1)).toHaveLength(filtered);
+
     app.unmount();
   });
 
@@ -202,16 +220,20 @@ describe("virtualTable 虚拟滚动", () => {
     await flush();
 
     const custom = host.querySelector(".custom-name");
+
     expect(custom?.textContent).toBe("[学生1]");
     // id 列没有自定义插槽，走默认渲染
     expect(firstRowText(host)).toContain("S0001");
+
     app.unmount();
   });
 
   it("空数据渲染 empty 占位", async () => {
     const { app, host } = mountVirtualTable([]);
     await flush();
+
     expect(host.textContent).toContain("暂无数据");
+
     app.unmount();
   });
 
@@ -225,6 +247,7 @@ describe("virtualTable 虚拟滚动", () => {
 
     expect(clicked).toHaveLength(1);
     expect(clicked[0]).toEqual(rows[0]);
+
     app.unmount();
   });
 });

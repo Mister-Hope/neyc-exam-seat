@@ -162,6 +162,7 @@ describe("buildScheduleTable 纯函数", () => {
 
   it("列 = 学生信息列 + 每个时段一列", () => {
     const { columns } = buildScheduleTable(students, SLOTS);
+
     expect(columns.map((column) => column.key)).toEqual([
       "className",
       "name",
@@ -176,6 +177,7 @@ describe("buildScheduleTable 纯函数", () => {
 
   it("行按班级 → 学号排序，单元格按时段填「考场 · 座位」或破折号", () => {
     const { rows } = buildScheduleTable(students, SLOTS);
+
     expect(rows.map((row) => row.studentId)).toEqual(["S1", "S3", "S2"]);
     expect(rows[0]!.cells).toEqual({ T1: "—", T2: "—", T6: "—" });
     expect(rows[2]!.cells).toEqual({
@@ -187,6 +189,7 @@ describe("buildScheduleTable 纯函数", () => {
 
   it("标出需要换考场的人，组合为空时显示「常规」", () => {
     const { rows } = buildScheduleTable(students, SLOTS);
+
     expect(rows[0]!).toMatchObject({
       changed: false,
       combinationLabel: "物化生",
@@ -355,6 +358,7 @@ describe("校验摘要聚合", () => {
 
   it("buildSeatingChecks 逐套统计", () => {
     const rows = buildSeatingChecks(seatings);
+
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({
       roomName: "第一考场",
@@ -370,6 +374,7 @@ describe("校验摘要聚合", () => {
 
   it("collectSeatingConflicts 汇总各套 result 并带上考场", () => {
     const rows = collectSeatingConflicts(seatings);
+
     expect(rows.map((row) => [row.roomName, row.seatA])).toEqual([
       ["第一考场", 1],
       ["第二十考场", 3],
@@ -379,6 +384,7 @@ describe("校验摘要聚合", () => {
 
   it("collectSeatingUnmet 汇总未满足限定", () => {
     const rows = collectSeatingUnmet(seatings);
+
     expect(rows).toEqual([
       {
         key: "R1:0:C1",
@@ -421,6 +427,7 @@ describe("collectMultiDiagnostics 纯函数", () => {
       diagnostics: [duplicate],
       unmetConstraints: [],
     };
+
     expect(collectMultiDiagnostics(result).map((item) => item.message)).toEqual([
       "共用考场",
       "还剩冲突",
@@ -510,12 +517,14 @@ describe("借考与放宽（本轮新增）", () => {
 
   it("座位方案概览带出「已放宽」与借考人数", () => {
     const rows = buildSeatingOverview(planAll().seatings);
+
     expect(rows[0]).toMatchObject({ relaxed: true, borrowedCount: 0 });
     expect(rows[1]).toMatchObject({ relaxed: false, borrowedCount: 1 });
   });
 
   it("借考明细按考场顺序排序，并从时刻表补出时段名", () => {
     const rows = buildBorrowingRows(planAll());
+
     expect(rows).toHaveLength(2);
     // R20 在 seatings 里的顺序在前 → 排在前面（R99 不在 seatings 里，排最后）
     expect(rows.map((row) => row.roomName)).toEqual(["第二十考场", "第九十九考场"]);
@@ -545,6 +554,7 @@ describe("借考与放宽（本轮新增）", () => {
       { id: "R2", rows: 6, cols: 5 },
     ];
     const layout = makeRoomLayout(rooms);
+
     expect(layout("R1")).toEqual({ rows: 7, cols: 5, name: "第一考场", extraFrontSeats: [2, 4] });
     // 缺省 name 用 id；纯矩形不写 extraFrontSeats（io 侧行为与旧版一致）
     expect(layout("R2")).toEqual({ rows: 6, cols: 5, name: "R2" });
@@ -767,12 +777,14 @@ describe("分班 / 分考场整包（真实 io 往返）", () => {
     // 每个文件都是一个单表工作簿，且能被 SheetJS 读回来
     for (const entry of entries) {
       const back = readWorkbook(entry.bytes);
+
       expect(back).toHaveLength(1);
       expect(back[0]!.name.length).toBeGreaterThan(0);
     }
     // 单班文件里带着本轮新增的准考证号列（表头在第 3 行，前面是标题与汇总行）
     const classOne = readWorkbook(entries[1]!.bytes)[0]!;
     const classOneRows = [classOne.headers, ...classOne.rows];
+
     expect(classOneRows.some((row) => row.includes("准考证号"))).toBe(true);
     expect(classOne.rows.some((row) => row.includes("S1"))).toBe(true);
   });
@@ -792,6 +804,7 @@ describe("分班 / 分考场整包（真实 io 往返）", () => {
 
     for (const entry of entries) {
       const back = readWorkbook(entry.bytes);
+
       expect(back).toHaveLength(1);
       expect(back[0]!.name.length).toBeLessThanOrEqual(31);
     }
@@ -799,21 +812,29 @@ describe("分班 / 分考场整包（真实 io 往返）", () => {
     // 一律不带时段、不带「借考」字样、不带括号。
     const politics = readWorkbook(entries[1]!.bytes)[0]!;
     const politicsRows = [politics.headers, ...politics.rows];
+
     expect(
       politicsRows.some((row) => row.join("|").includes("座位号|班级|姓名|准考证号|备注")),
     ).toBe(true);
+
     // 政治单科房间里的物化政学生 = 外来但考满该间全部科目 → 该行备注必须为空
     const politicsStudent = politics.rows.find((row) => row.includes("S2"));
+
     expect(politicsStudent).toBeDefined();
     expect(politicsStudent![4] ?? "").toBe("");
+
     // 整张表的备注只有两种合法形状，且不许出现时段 / 借考 / 括号
     const politicsDataRows = politics.rows.filter((row) => /^S\d+$/.test(row[3] ?? ""));
+
     expect(politicsDataRows.length).toBeGreaterThan(0);
+
     const remarks = politicsDataRows.map((row) => row[4] ?? "");
+
     // 只允许空，或「只考：X」/「不考：X」
     expect(
       remarks.filter((remark) => remark !== "" && !/^(?:只考|不考)：.+$/.test(remark)),
     ).toEqual([]);
+
     for (const remark of remarks) {
       expect(remark).not.toContain("时段");
       expect(remark).not.toContain("借考");
@@ -823,6 +844,7 @@ describe("分班 / 分考场整包（真实 io 往返）", () => {
     // 第一考场（语数生）是物化政学生的主考场：他在这里缺生物 → 「不考：生物」；物化生考生全考 → 空
     const mainRoom = readWorkbook(entries[0]!.bytes)[0]!;
     const mainByStudent = new Map(mainRoom.rows.map((row) => [row[3] ?? "", row]));
+
     expect(mainByStudent.get("S2")?.[4]).toBe("不考：生物");
     expect(mainByStudent.get("S1")?.[4] ?? "").toBe("");
   });

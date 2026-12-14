@@ -55,7 +55,9 @@ async function mountStep(students: Student[]) {
 /** 在查询框里输入，触发 v-model。 */
 async function typeQuery(container: HTMLElement, text: string): Promise<void> {
   const input = container.querySelector<HTMLInputElement>("#exclude-query");
+
   expect(input).not.toBeNull();
+
   input!.value = text;
   input!.dispatchEvent(new Event("input", { bubbles: true }));
   await flush();
@@ -70,10 +72,12 @@ describe("排除缺考页 · 虚拟滚动", () => {
     const { app, container } = await mountStep(makeStudents(1000));
 
     const rendered = renderedRows(container);
+
     expect(rendered).toBeGreaterThan(0);
     expect(rendered).toBeLessThan(50);
     // 数据仍是全量：按钮上的 N 来自计算属性过滤结果，不是渲染行数
     expect(findButton(container, "全选当前结果（1000 人）")).toBeDefined();
+
     app.unmount();
   });
 
@@ -86,6 +90,7 @@ describe("排除缺考页 · 虚拟滚动", () => {
 
     expect(rendered).toBeLessThan(50);
     expect(findButton(container, "批量排除（1000）")).toBeDefined();
+
     app.unmount();
   });
 
@@ -93,17 +98,22 @@ describe("排除缺考页 · 虚拟滚动", () => {
     const students = makeStudents(1000);
     const { app, container, roster } = await mountStep(students);
     const expected = students.filter((student) => student.className === "高三(7)班").length;
+
     expect(expected).toBeGreaterThan(0);
 
     await typeQuery(container, "班级:高三(7)班");
 
     const allButton = findButton(container, `全选当前结果（${expected} 人）`);
+
     expect(allButton).toBeDefined();
+
     allButton!.click();
     await flush();
 
     const excludeButton = findButton(container, `批量排除（${expected}）`);
+
     expect(excludeButton).toBeDefined();
+
     excludeButton!.click();
     await flush();
 
@@ -112,6 +122,7 @@ describe("排除缺考页 · 虚拟滚动", () => {
     // 被排除的行置灰 + 「不参加」标签
     expect(container.querySelector(".row-excluded")).not.toBeNull();
     expect(container.querySelector(".vt-row")?.textContent).toContain("不参加");
+
     app.unmount();
   });
 
@@ -121,6 +132,7 @@ describe("排除缺考页 · 虚拟滚动", () => {
     const { app, container, roster } = await mountStep(students);
 
     const row = container.querySelector<HTMLElement>(".vt-row");
+
     expect(row).not.toBeNull();
     expect(row!.textContent).toContain("不参加");
     expect(row!.classList.contains("row-excluded")).toBe(true);
@@ -129,12 +141,15 @@ describe("排除缺考页 · 虚拟滚动", () => {
     const restore = [...row!.querySelectorAll("button")].find((el) =>
       el.textContent?.includes("恢复"),
     );
+
     expect(restore).toBeDefined();
+
     restore!.click();
     await flush();
 
     expect(roster.excludedCount).toBe(0);
     expect(container.querySelector(".row-excluded")).toBeNull();
+
     app.unmount();
   });
 
@@ -144,18 +159,23 @@ describe("排除缺考页 · 虚拟滚动", () => {
     await typeQuery(container, "班级:高三(1)班");
     findButton(container, "全选当前结果")!.click();
     await flush();
+
     expect(findButton(container, "批量排除")?.disabled).toBe(false);
 
     findButton(container, "清空勾选")!.click();
     await flush();
+
     expect(findButton(container, "批量排除")?.disabled).toBe(true);
+
     app.unmount();
   });
 
   it("缺考名单导入走隐藏 file input（不再依赖 el-upload）", async () => {
     const { app, container } = await mountStep(makeStudents(20));
+
     expect(container.querySelector('[data-testid="absent-file"]')).not.toBeNull();
     expect(findButton(container, "导入缺考名单")).toBeDefined();
+
     app.unmount();
   });
 });

@@ -62,11 +62,6 @@ class StructuredCloneWorker {
 
   private readonly listeners = new Map<string, WorkerListener[]>();
 
-  constructor(..._args: unknown[]) {
-    // 只是记录实例；参数与真 Worker 一致（url / options），这里不需要
-    void _args;
-  }
-
   addEventListener(type: string, listener: WorkerListener): void {
     const list = this.listeners.get(type) ?? [];
     list.push(listener);
@@ -135,6 +130,7 @@ describe("useSolver：postMessage 与响应式数据", () => {
     expect(StructuredCloneWorker.cloned).toHaveLength(1);
 
     const payload = StructuredCloneWorker.raw[0]!;
+
     expect(isReactive(payload.job)).toBe(false);
     expect(isReactive(payload.job.options)).toBe(false);
     expect(isReactive(payload.overrides)).toBe(false);
@@ -165,7 +161,9 @@ describe("useSolver：postMessage 与响应式数据", () => {
 
     expect(solver.error.value).toBe("");
     expect(outcome?.mode).toBe("single");
+
     const payload = StructuredCloneWorker.raw[0]!;
+
     expect(isReactive(payload.job)).toBe(false);
     expect((payload.job.meta as Record<string, unknown>).title).toBe("测试");
     expect((payload.job.meta as Record<string, unknown>).hook).toBeUndefined();

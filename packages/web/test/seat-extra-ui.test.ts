@@ -83,11 +83,13 @@ describe("座位图：讲台侧加座（SeatGridPreview）", () => {
     await settle();
 
     const text = container.textContent ?? "";
+
     expect(text).toContain("5 列 × 7 排 = 37 座");
     expect(text).toContain("含 2 个讲台侧加座");
     expect(text).toContain("加座");
 
     const extraCells = [...container.querySelectorAll(".seat-grid__cell--extra")];
+
     expect(extraCells).toHaveLength(2);
     // 门在右：物理列 2 = 业务列 4（30 号），物理列 4 = 业务列 2（15 号）
     expect(extraCells.map((cell) => cell.textContent?.trim())).toEqual(["30", "15加座同学"]);
@@ -126,6 +128,7 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
     await settle();
 
     const text = container.textContent ?? "";
+
     expect(text).toContain("讲台侧加座");
     expect(text).toContain("放宽同班相邻");
     expect(text).toContain("37");
@@ -149,6 +152,7 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
     await settle();
 
     const badge = container.querySelector<HTMLButtonElement>('[data-testid="room-kind-R1"]');
+
     expect(badge).not.toBeNull();
     expect(badge!.textContent).toContain("大(6列7排)");
     expect(useRoomsStore().roomById("R1")?.rows).toBe(7);
@@ -156,12 +160,14 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
 
     badge!.click();
     await settle();
+
     expect(badge!.textContent).toContain("小(5列7排)");
     expect(useRoomsStore().roomById("R1")).toMatchObject({ rows: 7, cols: 5 });
     expect(useRoomsStore().totalSeats).toBe(35);
 
     badge!.click();
     await settle();
+
     expect(badge!.textContent).toContain("自定义");
     // 自定义默认 5 列 × 6 排 = 30 座
     expect(useRoomsStore().roomById("R1")).toMatchObject({ rows: 6, cols: 5 });
@@ -169,6 +175,7 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
 
     badge!.click();
     await settle();
+
     expect(badge!.textContent).toContain("大(6列7排)");
     expect(useRoomsStore().totalSeats).toBe(42);
   });
@@ -180,26 +187,32 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
     await settle();
 
     const box = container.querySelector<HTMLElement>('[aria-label="第一考场 放宽本考场"]');
+
     expect(box).not.toBeNull();
 
     box!.click();
     await settle();
+
     expect(container.textContent).toContain("同班学生数上限");
     expect(useRoomsStore().roomById("R1")?.relaxSameClass).toBe(true);
 
     const limit = container.querySelector<HTMLInputElement>(
       '[aria-label="第一考场 同班学生数上限"]',
     );
+
     expect(limit).not.toBeNull();
+
     limit!.value = "12";
     limit!.dispatchEvent(new Event("input", { bubbles: true }));
     await settle();
+
     expect(useRoomsStore().roomById("R1")?.relaxSameClass).toBe(12);
     // 语义说明在界面上写清楚
     expect(container.textContent).toContain("勾选后本考场内同班相邻不算冲突");
 
     box!.click();
     await settle();
+
     expect(useRoomsStore().roomById("R1")?.relaxSameClass).toBeUndefined();
   });
 
@@ -210,10 +223,12 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
     await settle();
 
     const headers = [...container.querySelectorAll("th")].map((th) => th.textContent?.trim());
+
     expect(headers).toContain("备注");
     expect(headers.some((header) => header?.includes("监考老师"))).toBe(false);
 
     const indexOf = (text: string): number => headers.indexOf(text);
+
     expect(indexOf("备注")).toBeGreaterThan(indexOf("专用科目"));
     expect(indexOf("门的位置")).toBeGreaterThan(indexOf("备注"));
     expect(headers).toContain("放宽同班相邻按考场");
@@ -231,12 +246,14 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
     const down = container.querySelector<HTMLButtonElement>('[aria-label="把第一考场下移"]');
     const del = container.querySelector<HTMLButtonElement>('[aria-label="删除第一考场"]');
     const up = container.querySelector<HTMLButtonElement>('[aria-label="把第一考场上移"]');
+
     expect(down).not.toBeNull();
     expect(del).not.toBeNull();
     expect(up?.disabled).toBe(true);
 
     down!.click();
     await settle();
+
     expect(useRoomsStore().rooms.map((room) => room.id)).toEqual(["R2", "R1"]);
   });
 
@@ -253,8 +270,11 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
     await settle();
 
     const select = container.querySelector<HTMLSelectElement>('[aria-label="第一考场 专属组合"]');
+
     expect(select).not.toBeNull();
+
     const values = [...select!.options].map((option) => option.value);
+
     expect(values[0]).toBe("");
     expect(values).toContain("物化生");
     // core 归一化：史地政 → 政史地（不自己造写法）
@@ -266,16 +286,19 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
     select!.value = "政史地";
     select!.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+
     expect(useRoomsStore().roomById("R1")?.combination).toBe("政史地");
 
     // 同时设了专用科目 → 互斥提示
     useRoomsStore().updateRoom("R1", { dedicatedSubjects: ["history"] });
     await settle();
+
     expect(container.textContent).toContain("设了专属组合后，本考场不再走专用科目");
 
     select!.value = "";
     select!.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+
     expect(useRoomsStore().roomById("R1")?.combination).toBeUndefined();
   });
 
@@ -291,21 +314,27 @@ describe("第 ③ 步考场配置：加座 / 放宽列", () => {
     await settle();
 
     const select = container.querySelector<HTMLSelectElement>('[aria-label="第一考场 专属组合"]');
+
     expect(select).not.toBeNull();
     // 当前值 = job 里的原写法，能正常回显
     expect(select!.value).toBe("史地政");
+
     const values = [...select!.options].map((option) => option.value);
+
     expect(values).toContain("政史地"); // 名单归一后的候选
     expect(values).toContain("史地政"); // 这一行的原值额外并进来
 
     // 原值只并进「有它的那一行」，别的行不出现
     const plain = container.querySelector<HTMLSelectElement>('[aria-label="第二考场 专属组合"]');
+
     expect([...plain!.options].map((option) => option.value)).not.toContain("史地政");
 
     // 存储值保持原样，同时导出往返仍是「史地政」
     expect(useRoomsStore().roomById("R1")?.combination).toBe("史地政");
+
     const draft = { ...createEmptyDraft(), rooms: useRoomsStore().rooms };
     const roundTrip = parseJobText(serializeJob(buildJob(draft)));
+
     expect(roundTrip.rooms?.[0]?.combination).toBe("史地政");
     expect(roundTrip.rooms?.[1]?.combination).toBeUndefined();
   });

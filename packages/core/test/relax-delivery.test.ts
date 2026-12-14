@@ -37,8 +37,10 @@ describe("`--relax` 的降级交付（task-62 / F-1）", () => {
       expect(result.delivery).toBe("ready-with-warnings");
       expect(blocksListExport(result)).toBe(false);
       expect(blocksListExport(result.diagnostics)).toBe(false);
+
       // 软化只改严重级，不改 code
       const codes = result.diagnostics.map((diagnostic) => diagnostic.code);
+
       expect(codes).toContain("RULE_INTERSECT_EMPTY");
       expect(codes).toContain("CONSTRAINT_OVERSATURATED");
       expect(result.entries).toHaveLength(12); // 所有人都排上（违反最少并交付）
@@ -65,6 +67,7 @@ describe("`--relax` 的降级交付（task-62 / F-1）", () => {
   it("③ 放宽也不能交付结构错误：relax 结果被篡改 → 仍然 blocked", () => {
     const job = f1Job("minConflicts");
     const result = plan(job);
+
     expect(result.delivery).toBe("ready-with-warnings");
 
     // 3a 重复占座
@@ -76,16 +79,19 @@ describe("`--relax` 的降级交付（task-62 / F-1）", () => {
       row: duplicated.entries[0]!.row,
       col: duplicated.entries[0]!.col,
     };
+
     expect(evaluateDelivery(job, duplicated)).toBe("blocked");
 
     // 3b 名单外学生
     const unknown = clone(result);
     unknown.entries[0] = { ...unknown.entries[0]!, studentId: "查无此人", name: "查无此人" };
+
     expect(evaluateDelivery(job, unknown)).toBe("blocked");
 
     // 3c 漏排
     const missing = clone(result);
     missing.entries = missing.entries.slice(1);
+
     expect(evaluateDelivery(job, missing)).toBe("blocked");
   });
 
@@ -97,6 +103,7 @@ describe("`--relax` 的降级交付（task-62 / F-1）", () => {
     expect(overlap).toEqual([]);
     // `SEARCH_FAILED` 是「违反最少并交付」的降级码，不能进阻断表
     expect(BLOCKING_EXPORT_CODES.has("SEARCH_FAILED")).toBe(false);
+
     // 结构性错误必须仍在阻断表里
     for (const code of [
       "CAPACITY_INSUFFICIENT",
@@ -117,10 +124,12 @@ describe("`--relax` 的降级交付（task-62 / F-1）", () => {
     );
 
     expect(softened.length).toBeGreaterThan(0);
+
     for (const diagnostic of softened) {
       expect(diagnostic.severity).toBe("warning");
       expect(SOFTENABLE_CODES.has(diagnostic.code)).toBe(true);
     }
+
     // 降级前的快照同样保留（供 plan 里的 SEARCH_FAILED 汇总诊断使用）
     expect(pre.softened.some((diagnostic) => diagnostic.code === "RULE_INTERSECT_EMPTY")).toBe(
       true,

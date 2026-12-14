@@ -28,6 +28,7 @@ const constraint = (patch: Partial<Constraint>): Constraint => ({
 describe("限定 → 可用座位集合（与 core 的编译结果同源）", () => {
   it("不指定考场时，`末排` 按每个考场自己的排数解析", () => {
     const view = viewConstraintSeats(rooms, constraint({ rows: ["last"] }));
+
     // 大考场 7 排 → 第 7 排 6 个座；小考场 6 排 → 第 6 排 5 个座
     expect(view.total).toBe(11);
     expect(view.perRoom.map((room) => room.seats)).toEqual([6, 5]);
@@ -36,6 +37,7 @@ describe("限定 → 可用座位集合（与 core 的编译结果同源）", ()
 
   it("`靠窗列` 同样按每个考场自己的列数解析", () => {
     const view = viewConstraintSeats(rooms, constraint({ cols: ["window"] }));
+
     // 6 列考场：7 个座；5 列考场：6 个座
     expect(view.total).toBe(13);
   });
@@ -45,6 +47,7 @@ describe("限定 → 可用座位集合（与 core 的编译结果同源）", ()
       rooms,
       constraint({ rows: ["first", "last"], cols: ["door", "window"] }),
     );
+
     expect(view.total).toBe(8);
     expect(view.perRoom.map((room) => room.seats)).toEqual([4, 4]);
     expect(view.hints).toHaveLength(4);
@@ -52,15 +55,18 @@ describe("限定 → 可用座位集合（与 core 的编译结果同源）", ()
 
   it("指定考场后写绝对号：含义确定，越界就剔除该考场", () => {
     const outOfRange = viewConstraintSeats(rooms, constraint({ roomId: "R2", rows: [7] }));
+
     expect(outOfRange.total).toBe(0);
     expect(outOfRange.droppedRooms).toEqual(["R2"]);
 
     const ok = viewConstraintSeats(rooms, constraint({ roomId: "R1", rows: [3] }));
+
     expect(ok.total).toBe(6);
     expect(ok.perRoom.find((room) => room.roomId === "R1")?.seats).toBe(6);
 
     // 第 6 列在 5 列考场不存在，但在 6 列考场存在
     const onlyLarge = viewConstraintSeats(rooms, constraint({ cols: [6] }));
+
     expect(onlyLarge.droppedRooms).toEqual(["R2"]);
     expect(onlyLarge.total).toBe(7);
     expect(onlyLarge.absoluteWithoutRoom).toBe(true);
@@ -68,16 +74,22 @@ describe("限定 → 可用座位集合（与 core 的编译结果同源）", ()
 
   it("单座位限定给出精确的座位号，能直接画在网格上", () => {
     const view = viewConstraintSeats(rooms, constraint({ roomId: "R2", rows: [6], cols: [1] }));
+
     expect(view.seatIds).toEqual(["R2:6"]);
+
     const smallRoom = view.perRoom.find((room) => room.roomId === "R2")!;
+
     expect(smallRoom.seatNos).toEqual([6]);
+
     const highlighted = allowedCellsOnGrid(rooms[1]!, smallRoom.seatNos);
+
     // 小考场第 6 排靠门列 → 物理列 5（门在右侧）
     expect([...highlighted]).toEqual(["6:5"]);
   });
 
   it("引用不存在的考场时给出 unknownRoomId，不抛异常", () => {
     const view = viewConstraintSeats(rooms, constraint({ roomId: "R9" }));
+
     expect(view.unknownRoomId).toBe("R9");
     expect(view.total).toBe(0);
   });

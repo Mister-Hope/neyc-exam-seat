@@ -19,9 +19,9 @@ const REPO_ROOT = path.resolve(APP_DIR, "../..");
 // 会把名为 `require` 的 `createRequire` 绑定误判成「声明未使用」（TS6133）。改名即可规避。
 const requireFromRepo = createRequire(path.join(REPO_ROOT, "package.json"));
 
-/** @param {unknown} message 要写进 stdout 的内容 */
+/** @param {unknown} message - 要写进 stdout 的内容 */
 const log = (message) => process.stdout.write(`${message}\n`);
-/** @param {unknown} message 要写进 stderr 的内容 */
+/** @param {unknown} message - 要写进 stderr 的内容 */
 const logError = (message) => process.stderr.write(`${message}\n`);
 
 const STEPS = [
@@ -50,16 +50,16 @@ const APP_PATH = arg("app", path.join(APP_DIR, "release/mac-arm64/考场排布.a
  */
 const steps = [];
 
-/** @param {string} message 步骤名 */
+/** @param {string} message - 步骤名 */
 function heading(message) {
   steps.push(message);
   log(`\n▶ ${message}`);
 }
-/** @param {string} message 通过的说明 */
+/** @param {string} message - 通过的说明 */
 const pass = (message) => log(`  ✅ ${message}`);
-/** @param {string} message 附加说明 */
+/** @param {string} message - 附加说明 */
 const info = (message) => log(`  · ${message}`);
-/** @param {number} ms 等待毫秒数 */
+/** @param {number} ms - 等待毫秒数 */
 const sleep = (ms) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);

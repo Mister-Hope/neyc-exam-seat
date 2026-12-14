@@ -69,16 +69,21 @@ describe("专属组合考场（RoomSpec.combination）", () => {
     const result = planAll(job);
 
     expect(result.ok).toBe(true);
+
     const applied = result.diagnostics.find((d) => d.code === "ROOM_COMBINATION_APPLIED")!;
+
     expect(applied.severity).toBe("info");
     // 写法可任意（史地政 / 政史地），诊断里给规范化后的组合名
     expect(applied.message).toContain("政史地");
     expect(applied.message).toContain("20 人");
 
     const humanities = result.seatings.find((seating) => seating.roomId === "R2")!;
+
     expect(humanities.studentIds).toHaveLength(20);
     expect(humanities.studentIds.every((id) => id.startsWith("文科-"))).toBe(true);
+
     const science = result.seatings.find((seating) => seating.roomId === "R1")!;
+
     expect(science.studentIds.every((id) => id.startsWith("理科-"))).toBe(true);
 
     for (const seating of result.seatings) {
@@ -90,6 +95,7 @@ describe("专属组合考场（RoomSpec.combination）", () => {
       expect(schedule.distinctRooms).toBe(1);
       expect(schedule.rooms[0]!.roomId).toBe("R2");
     }
+
     expect(validateAll(job, result).ok).toBe(true);
   });
 
@@ -137,6 +143,7 @@ describe("专属组合考场（RoomSpec.combination）", () => {
     const result = planAll(job);
 
     const unknown = result.diagnostics.find((d) => d.code === "ROOM_COMBINATION_UNKNOWN")!;
+
     expect(unknown.severity).toBe("warning");
     expect(unknown.message).toContain("史生政");
     expect(result.ok).toBe(true);
@@ -165,11 +172,13 @@ describe("专属组合考场（RoomSpec.combination）", () => {
     const ignored = result.diagnostics.find(
       (d) => d.code === "ROOM_COMBINATION_IGNORED_DEDICATED",
     )!;
+
     expect(ignored.severity).toBe("warning");
     expect(ignored.message).toContain("政治");
     expect(result.ok).toBe(true);
 
     const seating = result.seatings.find((s) => s.roomId === "R2")!;
+
     expect(seating.studentIds.every((id) => id.startsWith("杂-"))).toBe(true);
     // 政治的座位并进这套专属组合座位（没有再另开「政治专用考场」座位组）
     expect(seating.subjects).toContain("politics");
@@ -236,6 +245,7 @@ describe("专属组合考场（RoomSpec.combination）", () => {
       ],
       [room("R1", "第一考场", 6, 5), room("R2", "第二考场", 6, 5, { combination: "史地政" })],
     );
+
     expect(planAll(job).byStudent).toEqual(planAll(job).byStudent);
   });
 
@@ -257,7 +267,9 @@ describe("专属组合考场（RoomSpec.combination）", () => {
     );
     for (const job of [split, unknown]) {
       const result = planAll(job);
+
       expect(validateAll(job, result).ok).toBe(true);
+
       // 单房 validate() 也直接可用
       for (const seating of result.seatings) {
         expect(validate(subJobOf(job, seating.roomId, seating.studentIds), seating.result).ok).toBe(
@@ -285,6 +297,7 @@ describe("专属组合考场（RoomSpec.combination）", () => {
     }
 
     const validation = validateAll(job, result);
+
     expect(validation.ok).toBe(false);
     expect(validation.issues.some((i) => i.code === "ROOM_COMBINATION_MISMATCH")).toBe(true);
   });
@@ -305,8 +318,11 @@ describe("专属组合考场（RoomSpec.combination）", () => {
     const result = planAll(job);
 
     const validation = validateAll(job, result);
+
     expect(validation.ok).toBe(false);
+
     const unmet = validation.issues.find((i) => i.code === "ROOM_COMBINATION_UNMET")!;
+
     expect(unmet.refs?.studentId).toBe("文科-0");
   });
 
@@ -351,6 +367,7 @@ describe("专属组合考场（RoomSpec.combination）", () => {
       rooms: [roomSpec],
     };
     const report = validate(subJob, forged);
+
     expect(report.ok).toBe(true);
     expect(report.issues.some((i) => i.code.startsWith("ROOM_COMBINATION_"))).toBe(false);
   });
@@ -380,9 +397,13 @@ describe("专属组合考场（RoomSpec.combination）", () => {
     const result = planAll(job);
 
     expect(result.ok).toBe(true);
+
     const seating = result.seatings.find((s) => s.roomId === "R2")!;
+
     expect(seating.studentIds).toContain(gu.id);
+
     const validation = validateAll(job, result);
+
     expect(validation.ok).toBe(true);
     expect(validation.issues.some((i) => i.code === "ROOM_COMBINATION_MISMATCH")).toBe(false);
   });
@@ -424,7 +445,9 @@ describe("单场模式：combination 被忽略但不静默（task-22）", () => 
 
     expect(result.ok).toBe(true);
     expect(result.entries).toHaveLength(20);
+
     const ignored = result.diagnostics.find((d) => d.code === "ROOM_COMBINATION_IGNORED_SINGLE")!;
+
     expect(ignored).toBeDefined();
     expect(ignored.severity).toBe("warning");
     expect(ignored.message).toContain("第一考场");
@@ -438,6 +461,7 @@ describe("单场模式：combination 被忽略但不静默（task-22）", () => 
     const result = plan(job);
 
     const report = validate(job, result);
+
     expect(report.ok).toBe(true);
     expect(report.issues.some((i) => i.code.startsWith("ROOM_COMBINATION_"))).toBe(false);
   });
@@ -459,7 +483,9 @@ describe("单场模式：combination 被忽略但不静默（task-22）", () => 
     expect(result.diagnostics.some((d) => d.code === "ROOM_COMBINATION_IGNORED_SINGLE")).toBe(
       false,
     );
+
     const seating = result.seatings.find((s) => s.roomId === "R1")!;
+
     expect(seating.studentIds).toHaveLength(10);
     expect(seating.studentIds.every((id) => id.startsWith("文科-"))).toBe(true);
     // 每套房座位的求解结果里也不该出现「单场忽略」这条
@@ -521,19 +547,25 @@ describe("专属组合必须完全相等（互为子串的 fixture，task-26）"
     const result = planAll(job);
 
     expect(result.diagnostics.some((d) => d.code === "ROOM_COMBINATION_APPLIED")).toBe(false);
+
     const unknown = result.diagnostics.find((d) => d.code === "ROOM_COMBINATION_UNKNOWN")!;
+
     expect(unknown).toBeDefined();
     expect(unknown.severity).toBe("warning");
     expect(unknown.evidence).toMatchObject({ roomId: "R2" });
 
     expect(result.seatings.some((s) => s.roomId === "R2")).toBe(false);
     expect(result.emptyRooms).toContain("第二考场");
+
     // 目标组合的学生一个都没被错误收进 R2
     const targets = result.byStudent.filter((s) => s.combination === normalizedTarget);
+
     expect(targets).toHaveLength(6);
+
     for (const schedule of targets) {
       expect(schedule.rooms.every((usage) => usage.roomId !== "R2")).toBe(true);
     }
+
     expect(validateAll(job, result).ok).toBe(true);
   }
 
@@ -543,6 +575,7 @@ describe("专属组合必须完全相等（互为子串的 fixture，task-26）"
     const result = planAll(job);
 
     expect(result.ok).toBe(true);
+
     expectNoMatch(job, "政史地");
   });
 
@@ -551,6 +584,7 @@ describe("专属组合必须完全相等（互为子串的 fixture，task-26）"
     const result = planAll(job);
 
     expect(result.ok).toBe(true);
+
     expectNoMatch(job, "史地");
   });
 
@@ -559,12 +593,14 @@ describe("专属组合必须完全相等（互为子串的 fixture，task-26）"
     const result = planAll(job);
 
     const applied = result.diagnostics.find((d) => d.code === "ROOM_COMBINATION_APPLIED")!;
+
     expect(applied).toBeDefined();
     expect(applied.message).toContain("政史地");
     expect(result.diagnostics.some((d) => d.code === "ROOM_COMBINATION_UNKNOWN")).toBe(false);
     expect(result.ok).toBe(true);
 
     const seating = result.seatings.find((s) => s.roomId === "R2")!;
+
     expect(seating).toBeDefined();
     expect(seating.studentIds).toHaveLength(6);
     expect(seating.studentIds.every((id) => id.startsWith("目标-"))).toBe(true);

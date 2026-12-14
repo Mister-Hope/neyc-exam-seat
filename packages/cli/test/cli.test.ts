@@ -13,6 +13,7 @@ import { renderNumbering, renderPlanAll } from "../src/render";
 describe("考场规格解析", () => {
   it("small / large 展开成 35 人与 42 人的考场", () => {
     const rooms = parseRoomSpec("1-3:small,4:large");
+
     expect(rooms).toHaveLength(4);
     expect(rooms[0]).toMatchObject({ id: "R1", rows: 7, cols: 5 });
     expect(rooms[2]).toMatchObject({ id: "R3", rows: 7, cols: 5 });
@@ -22,6 +23,7 @@ describe("考场规格解析", () => {
 
   it("自定义 NxM 按「N 排 × M 列」解析", () => {
     const rooms = parseRoomSpec("26:6x4");
+
     expect(rooms).toHaveLength(1);
     expect(rooms[0]).toMatchObject({ rows: 6, cols: 4 });
     expect(rooms[0]!.rows * rooms[0]!.cols).toBe(24);
@@ -61,6 +63,7 @@ describe("考场规格解析", () => {
   it("混合规格的总容量算得对", () => {
     const rooms = parseRoomSpec("1-20:small,21-25:large,26:6x4");
     const total = rooms.reduce((sum, r) => sum + r.rows * r.cols, 0);
+
     expect(rooms).toHaveLength(26);
     expect(total).toBe(20 * 35 + 5 * 42 + 24);
   });
@@ -81,9 +84,11 @@ describe("多场次终端摘要", () => {
       rooms: [1, 2, 3].map((n) => ({ id: `R${n}`, name: `第${n}考场`, rows: 6, cols: 5 })),
     };
     const result = planAll(job);
+
     expect(result.seatings).toHaveLength(0);
 
     const text = renderPlanAll(result);
+
     expect(text).toMatch(/没有任何考场安排/);
     expect(text).not.toMatch(/排考完成|全部时段已安排|✅/);
   });
@@ -111,9 +116,11 @@ describe("多场次终端摘要", () => {
       ],
     };
     const result = planAll(job);
+
     expect(result.unmetConstraints.length).toBeGreaterThan(0);
 
     const text = renderPlanAll(result);
+
     expect(text).toContain("未满足的限定：");
     expect(text).toContain("C5 · 第1考场");
     expect(text).toMatch(/涉及 \d+ 人：/);
@@ -132,9 +139,11 @@ describe("多场次终端摘要", () => {
       rooms: [{ id: "R1", name: "第1考场", rows: 6, cols: 5 }],
     };
     const result = planAll(job);
+
     expect(result.unmetConstraints).toEqual([]);
 
     const text = renderPlanAll(result);
+
     expect(text).not.toContain("未满足的限定");
   });
 });
@@ -244,6 +253,7 @@ function relaxBorrowFixture(): PlanAllResult {
 describe("多场次终端摘要：放宽同班相邻 / 借考", () => {
   it("列出放宽考场，并把借考写成「姓名 时段 科目 → 考场」", () => {
     const text = renderPlanAll(relaxBorrowFixture());
+
     expect(text).toContain("放宽同班相邻：R18");
     expect(text).toContain("借考：1 人（某生 T6 生物 → 第十八考场）");
   });
@@ -253,6 +263,7 @@ describe("多场次终端摘要：放宽同班相邻 / 借考", () => {
     plain.relaxedRooms = [];
     plain.borrowings = [];
     const text = renderPlanAll(plain);
+
     expect(text).not.toContain("放宽同班相邻");
     expect(text).not.toContain("借考：");
   });
@@ -261,6 +272,7 @@ describe("多场次终端摘要：放宽同班相邻 / 借考", () => {
     const result = relaxBorrowFixture();
     result.byStudent = [];
     const text = renderPlanAll(result);
+
     expect(text).toContain("借考：1 人（某生 生物 → 第十八考场）");
   });
 });
@@ -268,6 +280,7 @@ describe("多场次终端摘要：放宽同班相邻 / 借考", () => {
 describe("编号图：讲台侧加座", () => {
   it("不给加座时输出与旧版一致：没有 r0 行，也没有加座说明", () => {
     const text = renderNumbering(6, 5);
+
     expect(text).not.toContain("r0");
     expect(text).not.toContain("加座");
     expect(text.split("\n")[1]!.trim().split(/\s+/)).toEqual(["c1", "c2", "c3", "c4", "c5"]);
@@ -277,9 +290,11 @@ describe("编号图：讲台侧加座", () => {
     const text = renderNumbering(7, 5, "right", [2, 4]);
     const lines = text.split("\n");
     const r0 = lines.find((line) => line.trimStart().startsWith("r0"))!;
+
     expect(r0.trim().split(/\s+/)).toEqual(["r0", "30", "15"]);
 
     const r1 = lines.find((line) => line.trimStart().startsWith("r1"))!;
+
     expect(r1.trim().split(/\s+/)).toEqual(["r1", "31", "29", "16", "14", "1"]);
 
     expect(text).toContain("本考场含 2 个讲台侧加座（第 2、4 列）");
@@ -299,8 +314,11 @@ describe("编号图：讲台侧加座", () => {
         "--extra",
         "2,4",
       ]);
+
       expect(code).toBe(EXIT_OK);
+
       const out = spy.mock.calls.map((call) => String(call[0])).join("");
+
       expect(out).toContain("本考场含 2 个讲台侧加座（第 2、4 列）");
       expect(out).toContain("r0");
     } finally {
@@ -329,8 +347,11 @@ describe("单场摘要：成功时 warning 也要可见", () => {
       const spy = vi.spyOn(process.stdout, "write").mockReturnValue(true);
       try {
         const code = await main(["node", "exam-seat", "plan", "--job", jobPath]);
+
         expect(code).toBe(EXIT_OK);
+
         const out = spy.mock.calls.map((call) => String(call[0])).join("");
+
         expect(out).toContain("✅ 排考场完成");
         expect(out).toContain("诊断：");
         expect(out).toContain("专属组合「政史地」不生效");

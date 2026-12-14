@@ -98,6 +98,7 @@ describe("run.json：本次运行信息", () => {
     try {
       writePlanFiles(READY, { outDir: dir, rooms: [ROOM], tool: "exam-seat 9.9.9" });
       const run = readRun(dir);
+
       expect(run.tool).toBe("exam-seat 9.9.9");
       expect(run.delivery).toBe("ready");
       expect(run.exportedWorkbooks).toBe(true);
@@ -114,6 +115,7 @@ describe("run.json：本次运行信息", () => {
     const dir = mkdtempSync(nodePath.join(tmpdir(), "exam-seat-run-"));
     try {
       writePlanFiles(WARNING, { outDir: dir, rooms: [ROOM] });
+
       expect(readRun(dir).delivery).toBe("ready-with-warnings");
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -131,6 +133,7 @@ describe("run.json：本次运行信息", () => {
         writeWorkbooks: false,
       });
       const run = readRun(dir);
+
       expect(run.delivery).toBe("blocked");
       expect(run.exportedWorkbooks).toBe(false);
       expect(run.artifacts.every((name) => name.endsWith(".json"))).toBe(true);
@@ -144,6 +147,7 @@ describe("run.json：本次运行信息", () => {
     const dir = mkdtempSync(nodePath.join(tmpdir(), "exam-seat-run-"));
     try {
       writePlanFiles(planWith({ delivery: "blocked" }), { outDir: dir, rooms: [ROOM] });
+
       expect(readRun(dir).delivery).toBe("blocked");
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -195,6 +199,7 @@ describe("run.json：本次运行信息", () => {
       };
       writeMultiPlanFiles(multi, { outDir: dir, rooms: [ROOM], job: JOB });
       const run = readRun(dir);
+
       expect(run.exportedWorkbooks).toBe(true);
       expect(sortNames(run.artifacts)).toEqual(sortNames(relativeFiles(dir)));
       expect(run.artifacts.some((name) => name.startsWith("按班级考场安排/"))).toBe(true);

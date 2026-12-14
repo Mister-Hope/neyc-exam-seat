@@ -22,9 +22,7 @@ const props = withDefaults(
   },
 );
 
-const emit = defineEmits<{
-  (e: "apply", suggestion: Suggestion): void;
-}>();
+const emit = defineEmits<(e: "apply", suggestion: Suggestion) => void>();
 
 type Level = "success" | "warning" | "error" | "info";
 

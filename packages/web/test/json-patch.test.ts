@@ -26,11 +26,13 @@ describe("jSON Patch（预检建议 / AI 修改的一键应用通道）", () => 
     const appended = applyJsonPatch(job, [
       { op: "add", path: "/rooms/-", value: { id: "R2", rows: 7, cols: 6 } },
     ]);
+
     expect(appended.rooms.map((room) => room.id)).toEqual(["R1", "R2"]);
 
     const inserted = applyJsonPatch(job, [
       { op: "add", path: "/rooms/0", value: { id: "R0", rows: 7, cols: 6 } },
     ]);
+
     expect(inserted.rooms.map((room) => room.id)).toEqual(["R0", "R1"]);
   });
 
@@ -41,6 +43,7 @@ describe("jSON Patch（预检建议 / AI 修改的一键应用通道）", () => 
       { op: "replace", path: "/rooms/0/cols", value: 6 },
       { op: "add", path: "/options/adjacency", value: "orthogonal" },
     ]);
+
     expect(patched.rooms[0]).toMatchObject({ rows: 7, cols: 6 });
     expect(patched.options?.adjacency).toBe("orthogonal");
   });
@@ -49,21 +52,25 @@ describe("jSON Patch（预检建议 / AI 修改的一键应用通道）", () => 
     const job = sampleJob();
     job.constraints = [{ id: "C1", note: "首排", studentIds: ["A"], roomId: "R1" }];
     const fieldRemoved = applyJsonPatch(job, [{ op: "remove", path: "/constraints/0/roomId" }]);
+
     expect(fieldRemoved.constraints?.[0]?.roomId).toBeUndefined();
 
     const elementRemoved = applyJsonPatch(job, [{ op: "remove", path: "/constraints/0" }]);
+
     expect(elementRemoved.constraints).toEqual([]);
   });
 
   it("不改动原文档（纯函数）", () => {
     const job = sampleJob();
     const patched = applyJsonPatch(job, [{ op: "replace", path: "/meta/title", value: "新标题" }]);
+
     expect(job.meta?.title).toBe("测试");
     expect(patched.meta?.title).toBe("新标题");
   });
 
   it("路径出错时抛中文错误，方便直接展示给老师", () => {
     const job = sampleJob();
+
     expect(() => applyJsonPatch(job, [{ op: "replace", path: "/rooms/9/rows", value: 7 }])).toThrow(
       /找不到路径/,
     );
@@ -81,7 +88,9 @@ describe("jSON Patch（预检建议 / AI 修改的一键应用通道）", () => 
     expect(escapeToken("a~b")).toBe("a~0b");
     expect(unescapeToken("a~1b~0c")).toBe("a/b~c");
     expect(pointer("constraints", 0, "rows")).toBe("/constraints/0/rows");
+
     const doc = { "a/b": 1, "c~d": 2 };
+
     expect(applyJsonPatch(doc, [{ op: "replace", path: pointer("a/b"), value: 3 }])).toEqual({
       "a/b": 3,
       "c~d": 2,
@@ -94,6 +103,7 @@ describe("jSON Patch（预检建议 / AI 修改的一键应用通道）", () => 
       [{ op: "replace", path: "/rooms/0/cols", value: 6 }],
       [{ op: "replace", path: "/rooms/42/cols", value: 6 }],
     ]);
+
     expect(outcome.doc.rooms[0]?.cols).toBe(6);
     expect(outcome.errors).toHaveLength(1);
   });
@@ -104,6 +114,7 @@ describe("jSON Patch 原型污染防御（R-4）", () => {
 
   it("回归：add /__proto__/polluted 不再污染 Object.prototype", () => {
     const job = sampleJob();
+
     expect(() =>
       applyJsonPatch(job, [{ op: "add", path: "/__proto__/polluted", value: "PWNED" }]),
     ).toThrow(/原型链/);
@@ -116,6 +127,7 @@ describe("jSON Patch 原型污染防御（R-4）", () => {
 
   it("回归：remove /__proto__/toString 不会删掉原型方法", () => {
     const job = sampleJob();
+
     expect(() => applyJsonPatch(job, [{ op: "remove", path: "/__proto__/toString" }])).toThrow(
       /原型链/,
     );
@@ -159,6 +171,7 @@ describe("jSON Patch 原型污染防御（R-4）", () => {
 
   it("存在性只认自有属性：继承来的 toString 不再算「字段存在」", () => {
     const job = sampleJob();
+
     expect(() =>
       applyJsonPatch(job, [{ op: "replace", path: "/meta/toString", value: "x" }]),
     ).toThrow(/不存在/);

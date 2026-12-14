@@ -220,11 +220,13 @@ describe("监考表 sheet 按考场序号自然排序", () => {
 
   it("乱序 seatings → 第一、第二、第三、第十一、第十七、第十八", () => {
     const sheets = buildInvigilatorSheets(plan, rooms);
+
     expect(sheets.map((sheet) => sheet.name)).toEqual(EXPECTED_ORDER);
   });
 
   it("排序不改数据：sheet 数量不变、每张表内容与乱序输入逐格一致", () => {
     const sheets = buildInvigilatorSheets(plan, rooms);
+
     expect(sheets).toHaveLength(SCRAMBLED.length);
 
     // 逐间单独出一张表当基线，再按名字比对
@@ -243,12 +245,14 @@ describe("监考表 sheet 按考场序号自然排序", () => {
     const before = plan.seatings.map((seating) => seating.roomId);
     buildInvigilatorSheets(plan, rooms);
     buildInvigilatorWorkbook(plan, rooms);
+
     expect(plan.seatings.map((seating) => seating.roomId)).toEqual(before);
     expect(before).toEqual(["R17", "R18", "R1", "R2", "R11", "R3"]);
   });
 
   it("合并工作簿的 sheet 顺序同样有序", () => {
     const sheets = readWorkbook(buildInvigilatorWorkbook(plan, rooms));
+
     expect(sheets.map((sheet) => sheet.name)).toEqual(EXPECTED_ORDER);
   });
 });
@@ -265,6 +269,7 @@ describe("排序：解析不出的考场名排最后且稳定", () => {
 
   it("有名字的按序号在前，解析不出的按输入顺序排在最后", () => {
     const sheets = buildInvigilatorSheets(plan, rooms);
+
     expect(sheets.map((sheet) => sheet.name)).toEqual([
       "第一考场（语文）",
       "第二考场（外语）",
@@ -283,6 +288,7 @@ describe("排序：解析不出的考场名排最后且稳定", () => {
       { id: "e", name: "第二考场" },
     ];
     const sorted = sortByRoomOrder(items, (item) => item);
+
     expect(sorted.map((item) => item.id)).toEqual(["c", "e", "a", "b", "d"]);
     expect(items.map((item) => item.id)).toEqual(["a", "b", "c", "d", "e"]); // 原数组没动
     expect(sorted).toHaveLength(items.length);
@@ -303,9 +309,11 @@ describe("每考场单独文件的顺序与合并工作簿一致", () => {
       const fileNames = written.files
         .filter((file) => nodePath.dirname(file) === roomDir)
         .map((file) => nodePath.basename(file, ".xlsx"));
+
       expect(fileNames).toEqual(EXPECTED_ORDER);
 
       const merged = readWorkbook(buildInvigilatorWorkbook(plan, rooms)).map((sheet) => sheet.name);
+
       expect(merged).toEqual(fileNames);
     } finally {
       rmSync(dir, { recursive: true, force: true });

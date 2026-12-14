@@ -95,9 +95,11 @@ describe("名单导入 · 列映射与预填", () => {
   it("带空格表头（姓 名 / 班 级）也能识别出必填三列", () => {
     const target = sheet("名单", ["准考证号", "姓 名", "班 级"], [["S1", "张三", "高三(1)班"]]);
     const picked = pickRosterSheet([target]);
+
     expect(picked?.missing).toEqual([]);
 
     const analysis = analyzeSheet(target);
+
     expect(analysis.missing).toEqual([]);
     expect(analysis.students).toHaveLength(1);
     expect(analysis.students[0]).toMatchObject({ id: "S1", name: "张三", className: "高三(1)班" });
@@ -107,6 +109,7 @@ describe("名单导入 · 列映射与预填", () => {
     const analysis = analyzeSheet(
       sheet("名单", ["考证号", "姓名", "班级"], [["S9", "李四", "高三(2)班"]]),
     );
+
     expect(analysis.missing).toEqual([]);
     expect(analysis.mapping.id).toBe(0);
     expect(analysis.students[0]?.id).toBe("S9");
@@ -125,6 +128,7 @@ describe("名单导入 · 列映射与预填", () => {
         ],
       ),
     );
+
     expect(analysis.mapping.absent).toBe(3);
     expect(analysis.absentCount).toBe(2);
     expect(analysis.students.map((student) => student.included === false)).toEqual([
@@ -137,6 +141,7 @@ describe("名单导入 · 列映射与预填", () => {
 
   it("必填列没识别出来时交回 missing，且不解析", () => {
     const analysis = analyzeSheet(sheet("名单", ["名字", "备注"], [["张三", "x"]]));
+
     expect(analysis.missing).toEqual(["id", "className"]);
     expect(analysis.students).toEqual([]);
     expect(missingRequired(analysis.mapping)).toEqual(["id", "className"]);
@@ -145,6 +150,7 @@ describe("名单导入 · 列映射与预填", () => {
   it("多表：优先选能识别出必填三列的工作表", () => {
     const bad = sheet("Sheet1", ["名字", "备注"], [["张三", "x"]]);
     const good = sheet("Sheet2", ["准考证号", "姓名", "班级"], [["S1", "张三", "高三(1)班"]]);
+
     expect(pickRosterSheet([bad, good])?.sheet.name).toBe("Sheet2");
   });
 
@@ -152,6 +158,7 @@ describe("名单导入 · 列映射与预填", () => {
     const first = sheet("Sheet1", ["姓名", "备注"], [["张三", "x"]]);
     const second = sheet("Sheet2", ["学号"], [["S1"]]);
     const picked = pickRosterSheet([first, second]);
+
     expect(picked?.sheet.name).toBe("Sheet1");
     expect(picked?.missing).toContain("id");
     expect(picked?.autoMapping.name).toBe(0);
@@ -172,6 +179,7 @@ describe("名单导入 · 列映射与预填", () => {
       ]),
       "测试名单.xlsx",
     );
+
     expect(ok).toBe(true);
     expect(roster.mapping).toMatchObject({ id: 0, name: 1, className: 2, absent: 3 });
     expect(roster.total).toBe(2);
@@ -183,6 +191,7 @@ describe("名单导入 · 列映射与预填", () => {
     const raw = JSON.parse(localStorage.getItem("exam-seat:roster")!) as {
       students: { id: string; included?: boolean }[];
     };
+
     expect(raw.students.find((s) => s.id === "S1")?.included).toBe(false);
   });
 
@@ -207,6 +216,7 @@ describe("名单导入 · 列映射与预填", () => {
       ]),
       "多表.xlsx",
     );
+
     expect(roster.sheetName).toBe("高三名单");
     expect(roster.total).toBe(1);
   });
@@ -214,6 +224,7 @@ describe("名单导入 · 列映射与预填", () => {
   it("store：必填列缺失时不报错、不解析，留给页面标红", () => {
     const roster = useRosterStore();
     roster.importSheets([sheet("名单", ["名字", "备注"], [["张三", "x"]])], "缺列.xlsx");
+
     expect(roster.total).toBe(0);
     expect(roster.errorMessage).toBe("");
     expect(missingRequired(roster.mapping ?? {})).toEqual(["id", "className"]);
@@ -231,10 +242,12 @@ describe("名单导入 · 列映射与预填", () => {
         ],
       ),
     ]);
+
     expect(roster.total).toBe(0);
     expect(missingRequired(roster.mapping ?? {})).toEqual(["id"]);
 
     roster.updateMapping({ id: 1 });
+
     expect(roster.mapping?.id).toBe(1);
     expect(roster.total).toBe(2);
     expect(roster.classCount).toBe(1);
@@ -247,6 +260,7 @@ describe("名单导入 · 列映射与预填", () => {
     }
     const roster = useRosterStore();
     roster.importBytes(workbookBytes([{ name: "名单", rows }]), "1000人.xlsx");
+
     expect(roster.total).toBe(1000);
     expect(roster.classCount).toBe(18);
   });
@@ -277,6 +291,7 @@ describe("名单导入 · 列映射与预填", () => {
     expect(container.querySelector<HTMLSelectElement>("#mapping-name")?.value).toBe("1");
     expect(container.querySelector<HTMLSelectElement>("#mapping-className")?.value).toBe("2");
     expect(container.querySelector("[data-invalid='true']")).toBeNull();
+
     app.unmount();
   });
 
@@ -286,19 +301,24 @@ describe("名单导入 · 列映射与预填", () => {
     });
 
     const errorItems = container.querySelectorAll("[data-invalid='true']");
+
     expect(errorItems.length).toBeGreaterThan(0);
     expect(container.textContent).toContain("这些必填列需要手动指定");
     // 必填列没认出来时错误文案要一直挂在字段下面，且下拉停在「识别失败」的占位项
     expect(container.querySelector<HTMLSelectElement>("#mapping-id")?.value).toBe("-1");
+
     await sleep(150);
     await nextTick();
+
     expect(container.textContent).toContain("识别失败，请手动指定");
+
     app.unmount();
   });
 
   it("页面：隐藏的 file input 选文件后走完整导入链路并预填映射", async () => {
     const { app, container, roster } = await mountImport(() => {});
     const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+
     expect(input).not.toBeNull();
     expect(input!.accept).toBe(".xlsx,.xls");
 
@@ -330,6 +350,7 @@ describe("名单导入 · 列映射与预填", () => {
     expect(container.textContent).toContain("上传名单.xlsx");
     // 缺考列照样直接生效
     expect(container.textContent).toContain("1 人已标记为不参加");
+
     app.unmount();
   });
 
@@ -354,6 +375,7 @@ describe("名单导入 · 列映射与预填", () => {
     expect(container.textContent).toContain("识别到缺考列");
     expect(container.textContent).toContain("1 人已标记为不参加");
     expect(container.textContent).toContain("可在第 ② 步恢复");
+
     app.unmount();
   });
 });

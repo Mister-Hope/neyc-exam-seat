@@ -83,7 +83,9 @@ describe("多场次排考 planAll", () => {
   it("常规组合整个考试只在一个考场", () => {
     for (const combo of ["物化生", "政史地"]) {
       const group = result.byStudent.filter((s) => s.combination === combo);
+
       expect(group.length).toBeGreaterThan(0);
+
       for (const student of group) {
         expect(student.distinctRooms).toBe(1);
       }
@@ -93,7 +95,9 @@ describe("多场次排考 planAll", () => {
   it("非常规组合正好两个考场：主考场 + 专用考场", () => {
     for (const combo of ["物化政", "物化地"]) {
       const group = result.byStudent.filter((s) => s.combination === combo);
+
       expect(group.length).toBeGreaterThan(0);
+
       for (const student of group) {
         expect(student.distinctRooms).toBe(2);
       }
@@ -102,6 +106,7 @@ describe("多场次排考 planAll", () => {
 
   it("没有任何学生超过 3 个考场", () => {
     expect(result.overRoomLimit).toEqual([]);
+
     for (const student of result.byStudent) expect(student.distinctRooms).toBeLessThanOrEqual(3);
   });
 
@@ -109,6 +114,7 @@ describe("多场次排考 planAll", () => {
     const student = result.byStudent.find((s) => s.combination === "物化政")!;
     const politicsSlot = slotWith(result.slots, "politics");
     const assigned = student.slots[politicsSlot.id]!;
+
     expect(assigned.subject).toBe("politics");
     expect(assigned.roomId).toBe("R20");
     expect(assigned.location).toBe("生物实验室");
@@ -118,10 +124,14 @@ describe("多场次排考 planAll", () => {
       .filter((slot) => slot.id !== politicsSlot.id)
       .map((slot) => student.slots[slot.id])
       .filter((a): a is NonNullable<typeof a> => a != null);
+
     expect(elsewhere).toHaveLength(5);
+
     const mainRoom = elsewhere[0]!.roomId;
+
     expect(mainRoom).not.toBe("R20");
     expect(mainRoom).not.toBe("R21");
+
     for (const a of elsewhere) expect(a.roomId).toBe(mainRoom);
   });
 
@@ -149,8 +159,11 @@ describe("多场次排考 planAll", () => {
   it("物化生考满 6 科，地理时段空档", () => {
     const student = result.byStudent.find((s) => s.combination === "物化生")!;
     const filled = Object.values(student.slots).filter(Boolean);
+
     expect(filled).toHaveLength(6);
+
     const subjects = filled.map((a) => a!.subject).sort();
+
     expect(subjects).toEqual(
       ["biology", "chemistry", "chinese", "english", "math", "physics"].sort(),
     );
@@ -160,6 +173,7 @@ describe("多场次排考 planAll", () => {
   it("政史地考满 6 科（含政治和地理），化学时段空档", () => {
     const student = result.byStudent.find((s) => s.combination === "政史地")!;
     const filled = Object.values(student.slots).filter(Boolean);
+
     expect(filled).toHaveLength(6);
     expect(student.slots[slotWith(result.slots, "chemistry").id]).toBeNull();
     // 政治、地理都在自己的主考场，不去专用考场
@@ -169,7 +183,9 @@ describe("多场次排考 planAll", () => {
 
   it("专用考场只装非常规组合的学生", () => {
     const politicsSeating = result.seatings.find((s) => s.roomId === "R20")!;
+
     expect(politicsSeating.subjects).toEqual(["politics"]);
+
     for (const id of politicsSeating.studentIds) {
       expect(id.startsWith("物化政-")).toBe(true);
     }
@@ -179,6 +195,7 @@ describe("多场次排考 planAll", () => {
 
   it("非常规主考场只覆盖语数外物化", () => {
     const main = result.seatings.findLast((s) => s.subjects.includes("physics"))!;
+
     // 主考场包含语数外 + 物 + 化，但不含生物/政治/地理
     expect(main.subjects).toEqual(
       expect.arrayContaining(["chinese", "math", "english", "physics", "chemistry"]),
@@ -193,6 +210,7 @@ describe("多场次排考 planAll", () => {
       expect(seating.result.ok).toBe(true);
       expect(seating.result.stats.conflicts).toBe(0);
     }
+
     expect(result.ok).toBe(true);
   });
 
@@ -212,6 +230,7 @@ describe("多场次排考 planAll", () => {
 
   it("同 seed 结果可复现", () => {
     const again = planAll(buildJob(SCENE));
+
     expect(again.byStudent).toEqual(result.byStudent);
   });
 });
@@ -222,6 +241,7 @@ describe("多场次排考的边界情况", () => {
     job.rooms = job.rooms.map((r) => (r.id === "R20" ? { ...r, rows: 1, cols: 1 } : r));
     const result = planAll(job);
     const diag = result.diagnostics.find((d) => d.code === "CONSTRAINT_OVERSATURATED");
+
     expect(diag).toBeDefined();
     expect(diag!.message).toContain("政治专用考场");
     expect(result.ok).toBe(false);
@@ -238,6 +258,7 @@ describe("多场次排考的边界情况", () => {
       students,
       rooms: [{ id: "R1", name: "第一考场", rows: 6, cols: 5 }],
     });
+
     expect(result.slots).toHaveLength(1);
     expect(result.seatings).toHaveLength(1);
     expect(result.seatings[0]!.result.ok).toBe(true);
@@ -257,6 +278,7 @@ describe("多场次排考的边界情况", () => {
 
   it("parseCombination 与 planAll 串起来跑得通", () => {
     const { subjects } = parseCombination("物化政");
+
     expect(subjects).toEqual(["physics", "chemistry", "politics"]);
   });
 });
@@ -345,6 +367,7 @@ function constraintJob(perCombo?: Partial<Record<string, number>>): Job {
 describe("分房倾向 groupPreference 与「一个考场一个时段只能考一科」（S5）", () => {
   it("默认 sameCombination：常规理与常规文永不共用考场，也没有 ROOMS_SHARED", () => {
     const result = planAll(buildJob(SCENE));
+
     expect(result.ok).toBe(true);
     expect(result.diagnostics.some((d) => d.code === "ROOMS_SHARED")).toBe(false);
     expect(result.diagnostics.some((d) => d.code === "ROOM_SUBJECT_CLASH")).toBe(false);
@@ -363,12 +386,14 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     const result = planAll(job);
 
     const diag = result.diagnostics.find((d) => d.code === "CAPACITY_INSUFFICIENT");
+
     expect(diag).toBeDefined();
     expect(diag!.severity).toBe("error");
     expect(result.ok).toBe(false);
     expect(result.diagnostics.some((d) => d.code === "ROOMS_SHARED")).toBe(false);
     // 没有为了「塞下」而混排：每套座位仍然只服务一个组合，也没有硬规则违规
     expect(findRoomSubjectClashes(result)).toEqual([]);
+
     for (const combos of combosByRoom(result).values()) expect(combos.size).toBe(1);
   });
 
@@ -381,6 +406,7 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     });
 
     const shared = result.diagnostics.find((d) => d.code === "ROOMS_SHARED");
+
     expect(shared).toBeDefined();
     expect(shared!.severity).toBe("warning");
     expect(shared!.evidence!.roomIds).toEqual(["R5"]);
@@ -389,12 +415,14 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     expect(result.ok).toBe(true);
 
     const merged = result.seatings.find((s) => s.roomId === "R5")!;
+
     expect(new Set(merged.studentIds.map((id) => id.split("-")[0]))).toEqual(
       new Set(["物化政", "物化地"]),
     );
     expect(merged.studentIds).toHaveLength(20);
     // 合并成一套座位 → 座位号在考场内唯一
     expect(new Set(Object.values(merged.seatNoById)).size).toBe(20);
+
     // 逐时段最多一门科目
     for (const slot of result.slots) {
       expect(slot.subjects.filter((s) => merged.subjects.includes(s)).length).toBeLessThanOrEqual(
@@ -412,18 +440,22 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     const merged = result.seatings.find((s) => s.roomId === "R5")!;
     const bioSlot = slotWith(result.slots, "biology"); // T6 生物/政治
     const geoSlot = slotWith(result.slots, "geography"); // T7 地理
+
     expect(bioSlot.id).toBe(slotWith(result.slots, "politics").id);
     expect(geoSlot.id).not.toBe(bioSlot.id);
 
     const inShared = result.byStudent.filter((s) => merged.studentIds.includes(s.studentId));
     const zhengzhi = inShared.find((s) => s.combination === "物化政")!;
     const dili = inShared.find((s) => s.combination === "物化地")!;
+
     expect(zhengzhi.slots[bioSlot.id]!.subject).toBe("politics");
     expect(zhengzhi.slots[geoSlot.id]).toBeNull();
     expect(dili.slots[bioSlot.id]).toBeNull();
     expect(dili.slots[geoSlot.id]!.subject).toBe("geography");
+
     // 两人在合并考场里都拿到了座位号，只是缺考时段不落座位
     const seats = [zhengzhi.studentId, dili.studentId].map((id) => merged.seatNoById[id]);
+
     expect(seats.every((seatNo) => seatNo != null && seatNo > 0)).toBe(true);
   });
 
@@ -432,7 +464,9 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     const result = planAll(job, { groupPreference: "fillRooms" });
 
     expect(result.ok).toBe(true);
+
     const shared = result.diagnostics.find((d) => d.code === "ROOMS_SHARED");
+
     expect(shared).toBeDefined();
     expect(shared!.evidence!.roomIds).toEqual(["R2"]);
     expect(findRoomSubjectClashes(result)).toEqual([]);
@@ -440,8 +474,10 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     // R2 = 物化生 2 + 非常规主批次 28；T6 只有物化生在考生物，逐时段不冲突
     const merged = result.seatings.find((s) => s.roomId === "R2")!;
     const combos = new Set(merged.studentIds.map((id) => id.split("-")[0]));
+
     expect(combos.has("物化生")).toBe(true);
     expect(combos.has("物化政") || combos.has("物化地")).toBe(true);
+
     for (const slot of result.slots) {
       expect(slot.subjects.filter((s) => merged.subjects.includes(s)).length).toBeLessThanOrEqual(
         1,
@@ -456,6 +492,7 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     expect(result.ok).toBe(true);
     expect(result.diagnostics.some((d) => d.code === "ROOMS_SHARED")).toBe(false);
     expect(findRoomSubjectClashes(result)).toEqual([]);
+
     // 常规理 × 常规文 永远不在同一考场 —— 即使后面还有空房间也不混排
     for (const present of combosByRoom(result).values()) {
       expect(present.has("物化生") && present.has("政史地")).toBe(false);
@@ -477,6 +514,7 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     const result = planAll(job, { regularCombinations: ["政史地"] });
 
     const clash = result.diagnostics.find((d) => d.code === "ROOM_SUBJECT_CLASH");
+
     expect(clash).toBeDefined();
     expect(clash!.severity).toBe("error");
     expect(clash!.evidence).toMatchObject({
@@ -490,6 +528,7 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
 
   it("反向：物化生 + 政史地 同考场会被 findRoomSubjectClashes 抓到 T4 / T6", () => {
     const result = planAll(buildJob(SCENE));
+
     expect(findRoomSubjectClashes(result)).toEqual([]);
 
     const science = result.seatings.find(
@@ -508,11 +547,13 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
       ],
     };
     const clashes = findRoomSubjectClashes(crafted);
+
     expect(clashes.map((clash) => clash.slotId)).toEqual(["T4", "T6"]);
     expect(clashes.map((clash) => clash.subjects)).toEqual([
       ["history", "physics"],
       ["biology", "politics"],
     ]);
+
     for (const clash of clashes) {
       expect(clash.roomId).toBe("X");
       expect(clash.studentIds.length).toBeGreaterThan(0);
@@ -524,6 +565,7 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     const options = { groupPreference: "fillroom" } as unknown as PlanOptions;
     const result = planAll(job, options);
     const strict = planAll(job);
+
     expect(result.diagnostics.some((d) => d.code === "ROOMS_SHARED")).toBe(false);
     expect(result.byStudent).toEqual(strict.byStudent);
   });
@@ -532,6 +574,7 @@ describe("分房倾向 groupPreference 与「一个考场一个时段只能考�
     const job = buildJob({ 物化生: 45, 政史地: 2, 物化政: 20, 物化地: 20 });
     const first = planAll(job, { groupPreference: "fillRooms" });
     const again = planAll(job, { groupPreference: "fillRooms" });
+
     expect(again.byStudent).toEqual(first.byStudent);
     expect(again.seatings.map((s) => s.studentIds)).toEqual(
       first.seatings.map((s) => s.studentIds),
@@ -550,15 +593,18 @@ describe("多场次限定真正生效（CONSTRAINTS_IGNORED_MULTI 退场）", ()
 
     expect(result.diagnostics.some((d) => d.code === "CONSTRAINTS_IGNORED_MULTI")).toBe(false);
     expect(result.ok).toBe(true);
+
     for (const id of ["物化生-0", "物化生-1"]) {
       expect(seatRc(result, id).every((rc) => rc.row === 1)).toBe(true);
     }
+
     // 没被限定的同学不要求首排（随机性下可能恰好也在首排，但至少不是全部）
     expect(result.unmetConstraints).toEqual([]);
   });
 
   it("不带 constraints 的多场次：没有 CONSTRAINTS_IGNORED_MULTI", () => {
     const result = planAll(buildJob(SCENE));
+
     expect(result.diagnostics.some((d) => d.code === "CONSTRAINTS_IGNORED_MULTI")).toBe(false);
   });
 
@@ -574,6 +620,7 @@ describe("多场次限定真正生效（CONSTRAINTS_IGNORED_MULTI 退场）", ()
       constraints: [{ id: "C1", studentIds: ["S0"], rows: ["first"] }],
     };
     const result = planAll(job);
+
     expect(result.diagnostics.some((d) => d.code === "CONSTRAINTS_IGNORED_MULTI")).toBe(false);
   });
 });
@@ -597,7 +644,9 @@ describe("绝不静默成功（C1）：seatings 为空或单场退化时 ok 必�
     expect(result.seatings).toEqual([]);
     expect(result.byStudent).toEqual([]);
     expect(result.ok).toBe(false);
+
     const diag = result.diagnostics.find((d) => d.code === "NO_STUDENTS");
+
     expect(diag).toBeDefined();
     expect(diag!.severity).toBe("error");
     expect(diag!.message).toContain("没有需要安排的考生");
@@ -618,7 +667,9 @@ describe("绝不静默成功（C1）：seatings 为空或单场退化时 ok 必�
     expect(result.seatings.length).toBeGreaterThan(0);
     expect(result.seatings[0]!.result.ok).toBe(true);
     expect(result.ok).toBe(false);
+
     const warning = result.diagnostics.find((d) => d.code === "STUDENT_MISSING_SUBJECTS");
+
     expect(warning).toBeDefined();
     expect(warning!.severity).toBe("warning");
     expect(warning!.message).toContain("单场");
@@ -653,7 +704,9 @@ describe("绝不静默成功（C1）：seatings 为空或单场退化时 ok 必�
     });
 
     expect(result.ok).toBe(false);
+
     const diag = result.diagnostics.find((d) => d.code === "CAPACITY_INSUFFICIENT");
+
     expect(diag).toBeDefined();
     expect(diag!.evidence).toMatchObject({ missingSeats: 10 });
   });
@@ -686,6 +739,7 @@ describe("非常规批次按逐时段签名拆分（C12）：不再自伤式无�
 
     // 没有政史地 → politics 与 geography 被推到同一个时段；两批必须分开占房
     const politicsSlot = slotWith(result.slots, "politics");
+
     expect(politicsSlot.id).toBe(slotWith(result.slots, "geography").id);
 
     expect(result.diagnostics.some((d) => d.code === "ROOM_SUBJECT_CLASH")).toBe(false);
@@ -694,6 +748,7 @@ describe("非常规批次按逐时段签名拆分（C12）：不再自伤式无�
     expect(result.seatings).toHaveLength(2);
     expect(combosByRoom(result).get("R1")).toEqual(new Set(["物化政"]));
     expect(combosByRoom(result).get("R2")).toEqual(new Set(["物化地"]));
+
     for (const student of result.byStudent) expect(student.distinctRooms).toBe(1);
   });
 
@@ -705,13 +760,16 @@ describe("非常规批次按逐时段签名拆分（C12）：不再自伤式无�
 
     expect(result.ok).toBe(true);
     expect(findRoomSubjectClashes(result)).toEqual([]);
+
     const main = result.seatings.findLast((seating) => seating.subjects.includes("physics"))!;
     const combos = new Set(main.studentIds.map((id) => id.split("-")[0]));
+
     expect(combos.has("物化政")).toBe(true);
     expect(combos.has("物化地")).toBe(true);
 
     // 政治仍然去政治专用考场
     const zhengzhi = result.byStudent.find((s) => s.combination === "物化政")!;
+
     expect(zhengzhi.slots[slotWith(result.slots, "politics").id]!.roomId).toBe("R20");
   });
 });
@@ -726,14 +784,17 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
     const job = constraintJob();
     job.constraints = [{ id: "C1", studentIds: ["物化生-0", "政史地-0"], rows: ["first"] }];
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
 
     const small = seatRc(result, "物化生-0");
+
     expect(small.length).toBeGreaterThan(0);
     expect(small.every((seat) => seat.roomId === "R1")).toBe(true);
     expect(small.every((seat) => seat.row === 1)).toBe(true);
 
     const big = seatRc(result, "政史地-0");
+
     expect(big.every((seat) => seat.roomId === "R2")).toBe(true);
     expect(big.every((seat) => seat.row === 1)).toBe(true);
   });
@@ -745,6 +806,7 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
       { id: "C2", studentIds: ["政史地-1"], cols: ["window"] },
     ];
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
     expect(seatRc(result, "物化生-1").every((seat) => seat.col === 5)).toBe(true);
     expect(seatRc(result, "政史地-1").every((seat) => seat.col === 6)).toBe(true);
@@ -754,6 +816,7 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
     const job = constraintJob();
     job.constraints = [{ id: "C1", studentIds: ["物化生-2"], cols: ["door"] }];
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
     expect(seatRc(result, "物化生-2").every((seat) => seat.col === 1)).toBe(true);
   });
@@ -762,8 +825,11 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
     const job = constraintJob();
     job.constraints = [{ id: "C1", studentIds: ["政史地-2"], roomId: "R2", rows: [3] }];
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
+
     const seats = seatRc(result, "政史地-2");
+
     expect(seats.length).toBeGreaterThan(0);
     expect(seats.every((seat) => seat.roomId === "R2")).toBe(true);
     expect(seats.every((seat) => seat.row === 3)).toBe(true);
@@ -773,6 +839,7 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
     const job = constraintJob();
     job.constraints = [{ id: "C1", studentIds: ["物化生-3"], rows: ["first"], cols: ["window"] }];
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
     expect(seatRc(result, "物化生-3").every((seat) => seat.row === 1 && seat.col === 5)).toBe(true);
   });
@@ -781,11 +848,16 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
     const job = constraintJob({ 物化生: 4, 政史地: 4, 物化政: 4, 物化地: 4 });
     job.constraints = [{ id: "C1", combinations: ["物化政"], rows: ["first"] }];
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
+
     const group = result.byStudent.filter((s) => s.combination === "物化政");
+
     expect(group).toHaveLength(4);
+
     for (const student of group) {
       const seats = seatRc(result, student.studentId);
+
       expect(seats.every((seat) => seat.row === 1)).toBe(true);
     }
   });
@@ -794,6 +866,7 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
     const job = constraintJob({ 物化生: 4, 政史地: 4, 物化政: 4, 物化地: 4 });
     job.constraints = [{ id: "C1", subjects: ["politics"], cols: ["door"] }];
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
     expect(seatRc(result, "政史地-0").every((seat) => seat.col === 1)).toBe(true);
     expect(seatRc(result, "物化政-0").every((seat) => seat.col === 1)).toBe(true);
@@ -809,8 +882,11 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
       },
     ];
     const result = planAll(job);
+
     expect(result.ok).toBe(false);
+
     const diag = result.diagnostics.find((d) => d.code === "CONSTRAINT_OVERSATURATED");
+
     expect(diag).toBeDefined();
     expect(diag!.severity).toBe("error");
     expect(diag!.evidence).toMatchObject({ roomId: "R1" });
@@ -820,6 +896,7 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
     const job = constraintJob();
     job.constraints = [{ id: "C1", studentIds: ["物化生-0"], roomId: "R20" }];
     const result = planAll(job);
+
     expect(result.ok).toBe(false);
     expect(
       result.diagnostics.some(
@@ -835,6 +912,7 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
       { id: "C2", studentIds: ["物化生-4"], roomId: "R2" },
     ];
     const result = planAll(job);
+
     expect(result.ok).toBe(false);
     expect(
       result.diagnostics.some((d) => d.code === "RULE_INTERSECT_EMPTY" && d.severity === "error"),
@@ -848,6 +926,7 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
 
     expect(result.ok).toBe(false);
     expect(result.unmetConstraints.length).toBeGreaterThan(0);
+
     for (const unmet of result.unmetConstraints) {
       expect(unmet.constraintId).toBe("C1");
       expect(unmet.roomId).toBe("R1");
@@ -864,6 +943,7 @@ describe("多场次限定（议题 4）：真生效、不静默", () => {
     ];
     const first = planAll(job);
     const again = planAll(cloneResult(job));
+
     expect(again.byStudent).toEqual(first.byStudent);
     expect(again.unmetConstraints).toEqual(first.unmetConstraints);
   });
@@ -874,13 +954,16 @@ describe("validateAll（议题 5）：与 plan-all 分开实现的独立校验",
     const job = constraintJob();
     job.constraints = [{ id: "C1", studentIds: ["物化生-0", "政史地-0"], rows: ["first"] }];
     const result = planAll(job);
+
     expect(result.ok).toBe(true);
 
     const report = validateAll(job, result);
+
     expect(report.ok).toBe(true);
     expect(report.seatings).toHaveLength(result.seatings.length);
     expect(report.hardRuleClashes).toEqual([]);
     expect(report.issues.filter((i) => i.severity === "error")).toEqual([]);
+
     for (const seating of report.seatings) {
       expect(seating.seats).toBeGreaterThan(0);
       expect(seating.report.ok).toBe(true);
@@ -914,6 +997,7 @@ describe("validateAll（议题 5）：与 plan-all 分开实现的独立校验",
     Object.assign(swap, parked);
 
     const report = validateAll(job, broken);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.code === "CONSTRAINT_UNMET" && i.severity === "error")).toBe(
       true,
@@ -935,6 +1019,7 @@ describe("validateAll（议题 5）：与 plan-all 分开实现的独立校验",
     });
 
     const report = validateAll(job, broken);
+
     expect(report.ok).toBe(false);
     expect(
       report.issues.some((i) => i.code === "ENTRY_DUPLICATE_SEAT" && i.severity === "error"),
@@ -956,6 +1041,7 @@ describe("validateAll（议题 5）：与 plan-all 分开实现的独立校验",
     };
 
     const report = validateAll(job, broken);
+
     expect(report.ok).toBe(false);
     expect(report.hardRuleClashes.length).toBeGreaterThan(0);
     expect(report.hardRuleClashes[0]!.subjects).toEqual(["biology", "politics"]);
@@ -969,6 +1055,7 @@ describe("validateAll（议题 5）：与 plan-all 分开实现的独立校验",
     broken.seatings[0]!.roomId = "R99";
 
     const report = validateAll(job, broken);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.code === "ENTRY_UNKNOWN_ROOM")).toBe(true);
   });
@@ -977,9 +1064,11 @@ describe("validateAll（议题 5）：与 plan-all 分开实现的独立校验",
     const job = constraintJob({ 物化生: 6, 政史地: 0, 物化政: 0, 物化地: 0 });
     for (const student of job.students) student.included = false;
     const result = planAll(job);
+
     expect(result.seatings).toEqual([]);
 
     const report = validateAll(job, result);
+
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.code === "NO_STUDENTS" && i.severity === "error")).toBe(
       true,
