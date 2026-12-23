@@ -4,15 +4,15 @@
 
 ## 技术栈版本约定
 
-| 项         | 版本                                                                 | 说明                                                                                                                        |
-| ---------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Node       | **≥ 22.18**（`package.json` 的 `engines`）                           | 本机 v24。下限是 22.18：husky 用 `node scripts/verifyCommit.ts` **直接跑 TS**，依赖 type stripping，该能力 22.18 才默认开启 |
-| pnpm       | 12.x                                                                 | 本机 12.7.0                                                                                                                 |
-| TypeScript | **6.0.x**                                                            | **不要升到 7**，Vue 工具链目前只支持到 6                                                                                    |
-| 构建       | tsdown                                                               | **不要用 tsup**                                                                                                             |
-| 测试       | Vitest 5                                                             |                                                                                                                             |
-| Web        | Vue 3.5 + Vite 8 + Pinia 4 + **shadcn-vue**（Tailwind v4 + reka-ui） | 组件在 `packages/web/src/components/ui/`；skill 见 `.agents/skills/shadcn-vue/`                                             |
-| Excel      | SheetJS 0.20.3（vendored）                                           | **不要用 npm 上的 `xlsx`**，那个停在 0.18.5 且有漏洞                                                                        |
+| 项         | 版本                                                                 | 说明                                                                                                                             |
+| ---------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Node       | **≥ 22.18**（`package.json` 的 `engines`）                           | 本机 v26.15.1。下限是 22.18：husky 用 `node scripts/verifyCommit.ts` **直接跑 TS**，依赖 type stripping，该能力 22.18 才默认开启 |
+| pnpm       | 12.x                                                                 | 本机 12.30.1                                                                                                                     |
+| TypeScript | **6.0.x**                                                            | **不要升到 7**，Vue 工具链目前只支持到 6                                                                                         |
+| 构建       | tsdown                                                               | **不要用 tsup**                                                                                                                  |
+| 测试       | Vitest 5                                                             |                                                                                                                                  |
+| Web        | Vue 3.5 + Vite 8 + Pinia 4 + **shadcn-vue**（Tailwind v4 + reka-ui） | 组件在 `packages/web/src/components/ui/`；skill 见 `.agents/skills/shadcn-vue/`                                                  |
+| Excel      | SheetJS 0.20.3（vendored）                                           | **不要用 npm 上的 `xlsx`**，那个停在 0.18.5 且有漏洞                                                                             |
 
 ## SheetJS 特别说明
 
