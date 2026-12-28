@@ -1,8 +1,31 @@
+import { readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
+import type ts from "typescript-native-bridge";
 import { defineConfig } from "vitest/config";
+import { registerTS } from "vue/compiler-sfc";
 
 import vue from "@vitejs/plugin-vue";
+
+const require = createRequire(import.meta.url);
+// Vue 3.5's compiler-sfc requires the TypeScript 6 JS API; bridge it to the TS7 native backend.
+const tsBridge = require("typescript-native-bridge") as typeof ts;
+
+registerTS(() => tsBridge);
+
+const scriptFs = {
+  fileExists(file: string): boolean {
+    try {
+      return statSync(file).isFile();
+    } catch {
+      return false;
+    }
+  },
+  readFile(file: string): string | undefined {
+    return readFileSync(file, "utf-8");
+  },
+};
 
 const resolvePath = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
@@ -37,7 +60,7 @@ export default defineConfig({
       },
       {
         // 网页：需要 DOM 与 Vue 单文件组件编译
-        plugins: [vue()],
+        plugins: [vue({ script: { fs: scriptFs } })],
         resolve: { alias: webAlias },
         test: {
           name: "web",

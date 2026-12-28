@@ -1119,7 +1119,7 @@ function updatePreviewRoom(value: unknown): void {
             <CardTitle>诊断</CardTitle>
           </CardHeader>
           <CardContent>
-            <DiagnosticsPanel :diagnostics="resultStore.result?.diagnostics ?? []" show-evidence />
+            <DiagnosticsPanel :diagnostics="resultStore.result?.diagnostics ?? []" />
           </CardContent>
         </Card>
 

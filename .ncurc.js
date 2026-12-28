@@ -14,8 +14,6 @@ export default {
   upgrade: true,
   timeout: 360000,
   target: (name) => {
-    // Vue 工具链目前只支持到 TypeScript 6（见 AGENTS.md）
-    if (name === "typescript") return "minor";
     if (name === "@types/node") return "minor";
 
     return "latest";
