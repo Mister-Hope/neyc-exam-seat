@@ -145,6 +145,10 @@ const roomSelect = computed<string>({
     onRoomChange();
   },
 });
+
+function updateRoomSelect(value: unknown): void {
+  if (typeof value === "string") roomSelect.value = value;
+}
 /** 已经不存在（被删掉）的考场：也给一个选项，否则触发器会显示成没选。 */
 const missingRoomId = computed(() =>
   roomId.value && !props.rooms.some((room) => room.id === roomId.value) ? roomId.value : undefined,
@@ -175,6 +179,14 @@ const colSelection = computed<string[]>({
     cols.value = toRefs(value, toColRef);
   },
 });
+
+function updateRowSelection(value: unknown): void {
+  rows.value = toRefs(value, toRowRef);
+}
+
+function updateColSelection(value: unknown): void {
+  cols.value = toRefs(value, toColRef);
+}
 
 function addCustomCombination(): void {
   const value = customCombination.value.trim();
@@ -401,7 +413,7 @@ function submit(): void {
         <Field orientation="horizontal">
           <FieldLabel class="w-24 shrink-0 justify-end">考场限定</FieldLabel>
           <FieldContent>
-            <Select v-model="roomSelect">
+            <Select :model-value="roomSelect" @update:model-value="updateRoomSelect">
               <SelectTrigger class="w-full">
                 <SelectValue placeholder="不限考场" />
               </SelectTrigger>
@@ -432,7 +444,8 @@ function submit(): void {
               size="sm"
               :spacing="1"
               class="max-w-full flex-wrap"
-              v-model="rowSelection"
+              :model-value="rowSelection"
+              @update:model-value="updateRowSelection"
             >
               <ToggleGroupItem
                 v-for="option in rowOptions"
@@ -476,7 +489,8 @@ function submit(): void {
               size="sm"
               :spacing="1"
               class="max-w-full flex-wrap"
-              v-model="colSelection"
+              :model-value="colSelection"
+              @update:model-value="updateColSelection"
             >
               <ToggleGroupItem
                 v-for="option in colOptions"

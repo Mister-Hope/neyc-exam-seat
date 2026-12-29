@@ -1,7 +1,31 @@
+import { readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+
+import type ts from "typescript-native-bridge";
 import { defineConfig } from "vite";
+import { registerTS } from "vue/compiler-sfc";
 
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
+
+const require = createRequire(import.meta.url);
+// Vue 3.5's compiler-sfc requires the TypeScript 6 JS API; bridge it to the TS7 native backend.
+const tsBridge = require("typescript-native-bridge") as typeof ts;
+
+registerTS(() => tsBridge);
+
+const scriptFs = {
+  fileExists(file: string): boolean {
+    try {
+      return statSync(file).isFile();
+    } catch {
+      return false;
+    }
+  },
+  readFile(file: string): string | undefined {
+    return readFileSync(file, "utf-8");
+  },
+};
 
 /**
  * Web 应用构建配置。
@@ -13,7 +37,7 @@ import vue from "@vitejs/plugin-vue";
  * - Solver 走 ES module worker（`src/workers/solver.worker.ts`）。
  */
 export default defineConfig({
-  plugins: [vue(), tailwindcss()],
+  plugins: [vue({ script: { fs: scriptFs } }), tailwindcss()],
   resolve: {
     alias: {
       "@": new URL("src", import.meta.url).pathname,

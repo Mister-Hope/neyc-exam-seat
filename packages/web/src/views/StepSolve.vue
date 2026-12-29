@@ -67,6 +67,10 @@ const hasSubjectSelection = computed(() =>
 
 /** 求解模式开关只在带选科时才有意义；默认多场次，允许老师退回单场对照。 */
 const solveMode = ref<SolverMode>("all");
+
+function updateSolveMode(value: unknown): void {
+  if (value === "all" || value === "single") solveMode.value = value;
+}
 const runMode = computed<SolverMode>(() =>
   hasSubjectSelection.value ? solveMode.value : "single",
 );
@@ -345,7 +349,8 @@ watch(runMode, (next, previous) => {
         <div v-if="hasSubjectSelection" class="flex flex-wrap items-center gap-3">
           <Label class="w-24 shrink-0">求解模式</Label>
           <ToggleGroup
-            v-model="solveMode"
+            :model-value="solveMode"
+            @update:model-value="updateSolveMode"
             type="single"
             variant="outline"
             size="sm"

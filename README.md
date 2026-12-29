@@ -196,7 +196,7 @@ vendor/                           SheetJS tarball
 pnpm verify        # 一条命令跑完 CI 的全套：lint + 类型 + 构建 + 测试 + 验收
 pnpm lint          # oxlint --fix + oxfmt（自动修 + 格式化）
 pnpm lint:check    # 只检查，不改文件（CI 用这个）
-pnpm typecheck     # 类型检查（core/io/cli 用 tsc，web 用 vue-tsc）
+pnpm typecheck     # 类型检查（core/io/cli 用 tsc，web 用 tsc --noEmit --runExternalCode）
 pnpm test          # 单元测试
 pnpm build         # 全部构建
 pnpm acceptance     # 一键验收：143 项硬指标（990 人端到端 + 独立暴力复核 + 专属组合/放宽/借考/加座）
@@ -248,4 +248,4 @@ node examples/make-roster.mjs /tmp/roster.xlsx 18 55   # 造一份假名单
 完整条款见 [LICENSE](./LICENSE)（自定义许可，SPDX 标记 `LicenseRef-Proprietary-NonCommercial`）。
 排考结果仅供考务参考，**使用前请自行核对**。
 
-版本约定写在 [AGENTS.md](./AGENTS.md)：TypeScript 必须 6.x（不要升 7）、构建用 tsdown（不要用 tsup）、SheetJS 用 vendored 的 0.20.3（不要用 npm 上那个停在 0.18.5 的）。
+版本约定写在 [AGENTS.md](./AGENTS.md)：TypeScript 7.1.x、构建用 tsdown（不要用 tsup）、SheetJS 用 vendored 的 0.20.3（不要用 npm 上那个停在 0.18.5 的）。

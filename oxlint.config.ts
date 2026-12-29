@@ -1,14 +1,23 @@
+import path from "node:path";
+import process from "node:process";
+
 import { defineHopeConfig } from "oxc-config-hope/oxlint";
 import type { OxlintConfig } from "oxc-config-hope/oxlint";
+
+process.env.OXLINT_TSGOLINT_PATH = path.resolve(
+  import.meta.dirname,
+  "node_modules/.bin",
+  process.platform === "win32" ? "tsrs-lint.cmd" : "tsrs-lint",
+);
+process.env.TSRS_LINT_RUN_EXTERNAL_CODE = "1";
 
 const oxlintConfig: OxlintConfig = defineHopeConfig(
   {
     ignore: ["**/dist/**", "**/coverage/**", "**/.agents/**", "**/node_modules/**"],
     options: {
-      // 类型检查交给 `pnpm typecheck`（core/io/cli 用 tsc，web 用 vue-tsc）。
-      // oxlint 的 typeCheck 走的是原生 TS 编译器，认不出 `.vue` 导入，
-      // 会在 web 包里报一堆 TS2307 假阳性，所以这里关掉、只保留 typeAware 的规则。
-      typeCheck: false,
+      // 类型检查走 tsrs 后端，content mapper 让 `.vue` 导入也能被解析；
+      // `pnpm typecheck` 仍作为独立的完整类型检查门禁。
+      typeCheck: true,
       // 本仓**不允许** warning 存量：从 2026-10 起 maxWarnings 归零，warning 与 error 一样阻断 CI。
       // 确实有正当理由的「规模类」提示请在下面按文件单独豁免，并写清理由（见 precheck / plan-all /
       // io/index / cli/cli / acceptance 那几条），不要用总量上限去掩盖新增警告。
@@ -159,7 +168,7 @@ const oxlintConfig: OxlintConfig = defineHopeConfig(
   {
     // Vue 单文件组件会把模板里用到的每个子组件都算成一次 import，15 个的上限对
     // 「页面型」组件太紧（App.vue 23、StepExclude 18）；放宽到 40，
-    // 仍能挡住真正失控的巨型组件。类型检查由 vue-tsc 负责，这里只是风格提示。
+    // 仍能挡住真正失控的巨型组件。类型检查由 tsc --noEmit --runExternalCode 负责，这里只是风格提示。
     files: ["packages/web/src/**"],
     rules: {
       "import/max-dependencies": ["warn", { max: 40 }],
@@ -183,7 +192,7 @@ const oxlintConfig: OxlintConfig = defineHopeConfig(
   {
     // oxlint 认不出 `.vue` 的导出（见文件开头「两条经验」第 1 条），
     // 于是 main.ts 里的 App 在 oxlint 眼里是 error type，no-unsafe-argument 纯属误报；
-    // web 的类型检查交给 vue-tsc
+    // web 的类型检查交给 tsc --noEmit --runExternalCode
     files: ["packages/web/src/main.ts"],
     rules: {
       "typescript/no-unsafe-argument": "off",

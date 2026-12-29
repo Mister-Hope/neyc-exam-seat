@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string | number">
 import { computed } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,8 @@ import { ChevronDownIcon } from "@lucide/vue";
  */
 const props = withDefaults(
   defineProps<{
-    modelValue: readonly (string | number)[];
-    options: readonly (string | number)[];
+    modelValue: readonly T[];
+    options: readonly T[];
     placeholder?: string;
     /** 选项显示名（缺省直接用值）。 */
     optionLabels?: Record<string | number, string>;
@@ -24,17 +24,17 @@ const props = withDefaults(
   { placeholder: "全部", triggerClass: "w-64" },
 );
 
-const emit = defineEmits<{ "update:modelValue": [(string | number)[]] }>();
+const emit = defineEmits<(e: "update:modelValue", value: T[]) => void>();
 
 const label = computed(() =>
   props.modelValue.length === 0 ? props.placeholder : `已选 ${props.modelValue.length} 项`,
 );
 
-function optionText(option: string | number): string {
+function optionText(option: T): string {
   return props.optionLabels?.[option] ?? String(option);
 }
 
-function toggle(value: string | number, checked: boolean): void {
+function toggle(value: T, checked: boolean): void {
   const next = checked
     ? props.modelValue.includes(value)
       ? [...props.modelValue]
